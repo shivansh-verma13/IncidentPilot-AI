@@ -2,6 +2,8 @@
 
 An incident investigation and fix verification workspace for small backend teams. The interface is adapted from the approved IncidentPilot production prototype. All incidents and rollout results are synthetic.
 
+Live Cloudflare deployment: https://incidentpilot-ai.incidentpilot-ai.workers.dev
+
 ## Architecture
 
 The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. Optional Workers AI suggestions are validated against the evidence-backed configuration. No production systems are connected.

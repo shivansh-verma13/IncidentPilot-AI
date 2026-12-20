@@ -11,7 +11,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "incidentpilot-ai",
-    "database_id": "00000000-0000-0000-0000-000000000000",
+    "database_id": "9503cfbd-4351-45ed-b9cb-17cba28e1475",
     "migrations_dir": "migrations"
   }],
   "ai": { "binding": "AI" },
