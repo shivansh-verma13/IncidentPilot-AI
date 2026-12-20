@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IncidentPilot AI · Architecture</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#182b3b;font:16px/1.55 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:32px 24px}h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.045em;margin:8px 0}h2{letter-spacing:-.025em}small{color:#48647a}section,figure{margin:24px 0;background:white;border:1px solid #ccd8e2;border-radius:14px;padding:20px}figure{overflow:auto}svg{width:100%;min-width:720px;display:block}figcaption{color:#48647a;margin-top:12px} .tag{color:#075f65;font-weight:700;letter-spacing:.08em;font-size:12px}li{margin:6px 0}a{color:#075f65}code{background:#edf3f6;padding:2px 5px;border-radius:4px}
+</style>
+<main><div class="tag">INCIDENTPILOT AI / SYSTEM DESIGN</div><h1>Architecture</h1>
+<p>Proposed first release · Zero-spend target · Synthetic incidents only</p>
+<figure><svg viewBox="0 0 1080 610" role="img" aria-label="Browser calls Cloudflare Worker which manages investigations, D1 storage and optional Workers AI. An isolated deterministic simulator runs approved scenarios.">
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#47647a"/></marker></defs>
+<g font-family="system-ui,sans-serif">
+<rect x="282" y="12" width="778" height="575" rx="18" fill="#f4f8fb" stroke="#86a2b5" stroke-dasharray="7 5"/>
+<text x="306" y="39" font-size="15" fill="#48647a" font-weight="700">CLOUDFLARE FREE ENVIRONMENT</text>
+<g fill="none" stroke="#47647a" stroke-width="2" marker-end="url(#arr)">
+<path d="M234 242 H332"/><path d="M562 215 H610 V120 H670"/><path d="M562 242 H670"/><path d="M562 270 H610 V374 H670"/><path d="M447 308 V464 H670"/>
+</g>
+<g fill="#48647a" font-size="13"><text x="247" y="228">HTTPS</text><text x="594" y="103">read / write</text><text x="570" y="232">infer</text><text x="616" y="325">run</text><text x="461" y="449">fallback / rules</text></g>
+<g stroke="#9eb3c2" stroke-width="1.5" fill="#fff"><rect x="24" y="190" width="210" height="106" rx="12"/><rect x="670" y="68" width="350" height="104" rx="12"/><rect x="670" y="322" width="350" height="104" rx="12"/><rect x="670" y="450" width="350" height="104" rx="12"/></g>
+<rect x="332" y="184" width="230" height="124" rx="12" fill="#d9efed" stroke="#14756e" stroke-width="2"/>
+<rect x="670" y="190" width="350" height="104" rx="12" fill="#d9efed" stroke="#14756e" stroke-width="2"/>
+<g fill="#182b3b" font-size="19" font-weight="700"><text x="42" y="223">Web browser</text><text x="350" y="215">Worker API</text><text x="688" y="99">D1 database</text><text x="688" y="221">Workers AI</text><text x="688" y="353">Replay simulator</text><text x="688" y="481">Investigation rules</text></g>
+<g fill="#38536a" font-size="15"><text x="42" y="249">React interface</text><text x="42" y="270">Static assets</text><text x="350" y="242">API + access checks</text><text x="350" y="264">Bounded agent loop</text><text x="350" y="285">Approval + audit</text><text x="688" y="125">Incidents, evidence, runs, tests</text><text x="688" y="147">Persistent records</text><text x="688" y="247">Qwen / GPT-OSS benchmark</text><text x="688" y="269">Optional, quota-limited inference</text><text x="688" y="379">Deterministic baseline / candidate</text><text x="688" y="401">No production access</text><text x="688" y="507">Anomaly checks + fallback findings</text><text x="688" y="529">Runs without a model</text></g>
+</g></svg><figcaption>Arrows show requests from the browser and calls from the Worker. Results return along the same paths. The simulator and rules are modules inside the Worker, not separate paid services.</figcaption></figure>
+<section><h2>How an investigation travels</h2><ol><li>The browser opens a synthetic incident through the API.</li><li>The Worker loads permitted evidence from D1 and detects unusual metrics.</li><li>The agent requests read-only diagnostic tools. The Worker validates each request and records the result.</li><li>When inference is unavailable, rules produce a clearly labeled fallback report.</li><li>A person approves a candidate configuration. The simulator compares it with the baseline using the same scenario and seed.</li><li>The Worker stores the results and an exportable regression scenario in D1.</li></ol></section>
+<section><h2>Boundaries and safeguards</h2><ul><li>No live production access in the first release. Uploaded logs and telemetry connectors are future work.</li><li>Keep credentials server-side. Validate tool inputs, cap steps and tokens, rate-limit public requests and require approval for simulations.</li><li>Stay on free plans. Stop inference when quota is exhausted. Never enable paid fallback automatically.</li><li>Cloudflare CPU limits may constrain simulation size. Bound workloads and benchmark before deployment.</li></ul></section>
+<p><a href="guide.md">Read the user guide</a> · <a href="screens.html">Explore the screen designs</a></p></main></html>

@@ -1,0 +1,66 @@
+.public-page .hero{padding-top:46px}
+.console-shell{min-height:100vh;background:#f2f0e8}
+.console-header{height:68px;display:flex;align-items:center;gap:22px;padding:0 24px;background:var(--paper);border-bottom:1px solid var(--line)}
+.console-account{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);border-left:1px solid var(--line);padding-left:20px}
+.demo-indicator{width:9px;height:9px;background:#ff8475;transform:rotate(45deg);border-radius:2px}
+.console-exit{margin-left:auto;border:1px solid var(--line);background:transparent;border-radius:5px;padding:8px 12px;font-size:13px;font-weight:600}
+.console-body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 68px)}
+.console-sidebar{background:#1a2054;color:#f7f5ff;padding:20px 12px;display:flex;flex-direction:column;gap:20px}
+.workspace-identity{display:flex;align-items:center;gap:9px;padding:5px 5px 16px;border-bottom:1px solid #444a78}
+.workspace-icon{width:34px;height:34px;display:grid;place-items:center;background:#c4a5ff;color:#222052;border-radius:5px;font:700 19px var(--display)}
+.workspace-identity b,.workspace-identity small{display:block}.workspace-identity b{font-size:13px}.workspace-identity small,.sidebar-note p{font-size:11px;color:#bec8ff}
+.console-sidebar nav{display:grid;gap:4px}
+.console-sidebar nav button{display:flex;align-items:center;gap:11px;text-align:left;border:0;background:transparent;color:#d6dbff;padding:11px 10px;border-radius:4px;font-size:14px;font-weight:600}
+.console-sidebar nav button[aria-current=page]{background:#3549c4;color:white;box-shadow:inset 3px 0 var(--gold)}
+.sidebar-note{margin-top:auto;border-top:1px solid #444a78;padding:13px 8px}.sidebar-note b{font-size:12px}
+.console-main{padding:28px clamp(18px,3vw,48px) 48px;min-width:0}
+.motion-enabled .console-main{animation:page-arrive .28s ease-out both}
+.console-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.console-title small,.case-evidence small,.proposal-panel>small,.production-lab>small,.incident-table small,.incident-facts small{font:11px var(--mono);color:var(--muted)}
+.console-title h1{font-size:clamp(34px,4.3vw,65px);margin-top:5px}
+.console-lead{font-size:17px;color:var(--muted);margin-bottom:24px;max-width:760px}
+.incident-table,.case-evidence,.proposal-panel,.production-lab{border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow:hidden}
+.table-heading,.incident-table button{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:center;padding:14px 18px;text-align:left}
+.table-heading{background:#e8e6ff;color:var(--muted);font:11px var(--mono)}
+.incident-table button{width:100%;border:0;border-top:1px solid var(--line);background:transparent}
+.incident-table button:hover,.case-evidence button:hover{background:#e8eaff}
+.incident-table button b,.incident-table button small{display:block}.incident-table .service-status{justify-self:start;margin:0}
+.incident-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0 24px}
+.incident-facts div{display:grid;gap:5px;padding:15px 12px}.incident-facts div+div{border-left:1px solid var(--line)}
+.incident-facts b{font:600 clamp(18px,2.1vw,30px) var(--display);letter-spacing:-.04em}
+.case-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(210px,.65fr);gap:16px;align-items:start}
+.case-evidence,.proposal-panel,.production-lab{padding:18px}
+.case-evidence h2,.proposal-panel h2,.production-result h2{font-size:25px}
+.case-evidence>p,.proposal-panel p,.production-lab p{color:var(--muted);font-size:14px;margin:7px 0 14px}
+.case-evidence button{width:100%;display:flex;align-items:start;gap:10px;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;padding:12px 4px}
+.case-evidence button i{width:13px;height:13px;border-radius:3px;flex-shrink:0;margin-top:4px}
+.case-evidence button span b,.case-evidence button span small{display:block}.case-evidence button span small{font:12px var(--body);margin-top:3px;line-height:1.5}
+.case-evidence time{margin-left:auto;font:11px var(--mono);color:var(--muted)}
+.proposal-panel{position:relative}.proposal-panel .inspector-color{margin:-18px -18px 15px}.proposal-panel h2{margin-top:7px}
+.production-lab{max-width:1000px}.production-lab .lab-context{margin-top:0}
+.lab-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);gap:8px;margin:20px 0;padding-bottom:15px}
+.lab-stages>div{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.lab-stages span{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--line);border-radius:4px;font:12px var(--mono)}
+.lab-stages .current,.lab-stages .done{color:var(--ink)}.lab-stages .current span{background:var(--gold);border-color:var(--gold)}.lab-stages .done span{background:var(--mint);border-color:var(--mint)}
+.production-result{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.verification{background:#bcf4d9;border:1px solid #8ad8b3;border-radius:5px;padding:12px}.verification p{margin:4px 0 0}
+.incident-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.45fr);gap:24px;margin-top:20px;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.incident-summary small{font:11px var(--mono);color:var(--muted)}
+.incident-summary h2{font-size:27px;margin:6px 0}.incident-summary p{color:var(--muted);font-size:15px;margin:8px 0 14px;max-width:620px}
+.summary-signals{border-top:1px solid var(--line)}
+.summary-signals>div{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.summary-signals i{width:12px;height:12px;border-radius:3px}.summary-signals b{margin-left:auto;font-family:var(--mono);font-size:12px}
+.production-result .lab-plot{margin-top:12px}
+.motion-enabled .console-main{animation:page-arrive .28s ease-out both}
+@media(max-width:1050px){.console-body{grid-template-columns:180px minmax(0,1fr)}.case-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ .console-header{height:auto;min-height:58px;padding:8px 4%;gap:8px}.console-account{display:none}.console-body{display:block;min-height:0}
+ .console-sidebar{padding:8px 4%;gap:0}.workspace-identity,.sidebar-note{display:none}
+ .console-sidebar nav{display:flex;overflow-x:auto;gap:3px}.console-sidebar nav button{white-space:nowrap;padding:8px 6px;font-size:11px;gap:4px}
+ .console-sidebar nav svg{width:15px;height:15px}.console-main{padding:18px 4% 28px}
+ .incident-facts{grid-template-columns:1fr}.incident-facts div+div{border-left:0;border-top:1px solid var(--line)}
+ .table-heading,.incident-table button{grid-template-columns:1.5fr .8fr .8fr;gap:5px;padding:10px 6px;font-size:11px}
+ .incident-table .service-status{font-size:9px;padding:4px}.lab-stages{grid-template-columns:1fr 1fr}.console-title .incident-pill{font-size:9px}
+ .incident-summary{grid-template-columns:1fr;gap:12px;padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.console-main{animation:none!important}}
