@@ -68,6 +68,8 @@ function Console({page,go,motion,setMotion,reduced,selected,setSelected,step,set
 }
 function ProductionLab({phase,setPhase,pool,setPool,compared,setCompared}){
  const [run,setRun]=useState(null),[busy,setBusy]=useState(false),[errorMessage,setErrorMessage]=useState(''),[samples,setSamples]=useState(null),[saved,setSaved]=useState(false);
+ const [tests,setTests]=useState(null);
+ const loadTests=async e=>{if(!e.currentTarget.open)return;try{setTests(await api('tests'))}catch(err){setErrorMessage(err.message)}};
  const execute=async fn=>{setBusy(true);setErrorMessage('');try{await fn()}catch(e){setErrorMessage(e.message)}finally{setBusy(false)}};
  const compareCandidate=()=>execute(async()=>{const r=await api('compare',{candidate:pool});setRun(r.run||null);setCompared(pool);setPhase('draft')});
  const approve=()=>execute(async()=>{if(!window.confirm('Approve this candidate for the controlled simulation?'))return;await api('approve',{candidate:pool,confirm:true,run});setPhase('approved')});
@@ -96,6 +98,7 @@ function ProductionLab({phase,setPhase,pool,setPool,compared,setCompared}){
    {phase==='verified'&&<div className="verification" role="status"><b>Verification complete in demo</b><p>Simulated windows {samples?.map(s=>s.errorRate+'%').join(', ')}. No production system was changed.</p><button className="outline-button" disabled={busy||saved} onClick={()=>advance('save-test')}>{saved?'Regression test saved':'Save regression test'}</button></div>}
   </div>}
   <small>All results and rollout actions are simulated. A production integration would require authorized deployment and measured verification.</small>
+  <details onToggle={loadTests}><summary>Saved regression tests</summary>{tests?.length?tests.map(t=><p key={t.id}>{t.incident_id} · configuration {t.config} · seed {t.seed} · threshold {t.threshold}%</p>):<p>No saved tests in this demo session.</p>}</details>
  </div>;
 }
 function Production(){
@@ -104,7 +107,7 @@ function Production(){
  const [motion,setMotion]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
  const [phase,setPhase]=useState('draft'),[pool,setPool]=useState(40),[compared,setCompared]=useState(null);
  useEffect(()=>{
-  const route=()=>{setPage(current());window.scrollTo(0,0)};
+  const route=()=>{setPage(current());if(current()!=='Fix lab'){setPhase('draft');setCompared(null);setPool(40)}window.scrollTo(0,0)};
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const change=()=>{setReduced(media.matches);setMotion(!media.matches)};
   window.addEventListener('hashchange',route);media.addEventListener('change',change);
