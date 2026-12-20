@@ -53,7 +53,7 @@ function Console({page,go,motion,setMotion,reduced,selected,setSelected,step,set
      <p className="console-lead">Checkout errors rose after a deployment reduced the database connection pool.</p>
      <div className="incident-facts"><div><small>Error rate</small><b>18.4%</b></div><div><small>Affected service</small><b>Checkout API</b></div><div><small>Response status</small><b>{status}</b></div></div>
      <div className="case-layout"><section className="case-evidence"><h2>Investigation evidence</h2><p>Sources are ordered by the incident timeline.</p>{events.map((e,i)=><button key={e.time} onClick={()=>{setStep(i);go('Replay')}}><i style={{background:e.color}}/><span><b>{eventEvidence[i].source}</b><small>{eventEvidence[i].impact}</small></span><time>{e.time}</time></button>)}</section>
-      <aside className="proposal-panel"><div className="inspector-color" style={{background:'#c4a5ff'}}/><small>Agent proposal</small><h2>Restore the connection pool</h2><p>Return the checkout pool from 10 to 40. Compare the candidate before approving a simulated rollout.</p><button className="outline-button" disabled={investigating} onClick={investigate}>Run investigation</button>{investigationError&&<p role="alert">{investigationError}</p>}{finding&&<p role="status">Evidence reviewed · {finding.proposal.source}. {finding.proposal.reason}</p>}<button className="blue-button" onClick={()=>go('Fix lab')}>Review fix <Arrow/></button></aside></div>
+      <aside className="proposal-panel"><div className="inspector-color" style={{background:'#c4a5ff'}}/><small>Agent proposal</small><h2>Restore the connection pool</h2><p>Return the checkout pool from 10 to 40. Compare the candidate before approving a simulated rollout.</p><button className="outline-button" disabled={investigating} onClick={investigate}>Run investigation</button>{investigationError&&<p role="alert">{investigationError}</p>}{finding&&<><p role="status">{finding.proposal?'Evidence reviewed · '+finding.proposal.source+'. '+finding.proposal.reason:'No validated proposal. '+finding.nextSteps?.join('. ')}</p><details><summary>Investigation tool activity</summary>{finding.trace.map(t=><p key={t.tool}>{t.tool} · {t.status}</p>)}{finding.proposal?.evidence.map(e=><p key={e.id}>{e.time} · {e.detail}</p>)}</details></>}{finding?.proposal&&<button className="blue-button" onClick={()=>go('Fix lab')}>Review fix <Arrow/></button>}</aside></div>
      <button className="next-step" onClick={()=>go('Workspace')}>Inspect service map →</button>
     </>}
    </>}
@@ -68,13 +68,13 @@ function Console({page,go,motion,setMotion,reduced,selected,setSelected,step,set
 }
 function ProductionLab({phase,setPhase,pool,setPool,compared,setCompared}){
  const [run,setRun]=useState(null),[busy,setBusy]=useState(false),[errorMessage,setErrorMessage]=useState(''),[samples,setSamples]=useState(null),[saved,setSaved]=useState(false);
- const [tests,setTests]=useState(null);
+ const [tests,setTests]=useState(null),[comparison,setComparison]=useState(null);
  const loadTests=async e=>{if(!e.currentTarget.open)return;try{setTests(await api('tests'))}catch(err){setErrorMessage(err.message)}};
  const execute=async fn=>{setBusy(true);setErrorMessage('');try{await fn()}catch(e){setErrorMessage(e.message)}finally{setBusy(false)}};
- const compareCandidate=()=>execute(async()=>{const r=await api('compare',{candidate:pool});setRun(r.run||null);setCompared(pool);setPhase('draft')});
+ const compareCandidate=()=>execute(async()=>{const r=await api('compare',{candidate:pool});setComparison(r);setRun(r.run||null);setCompared(pool);setPhase('draft')});
  const approve=()=>execute(async()=>{if(!window.confirm('Approve this candidate for the controlled simulation?'))return;await api('approve',{candidate:pool,confirm:true,run});setPhase('approved')});
  const advance=action=>execute(async()=>{const r=await api(action,{run});if(action==='simulate'){setSamples(r.result);setPhase('applied')}else if(action==='verify'){setSamples(r.result);setPhase('verified')}else setSaved(true)});
- const error=compared===null?null:Math.max(.3,18.4-(compared-10)*18.1/30).toFixed(1);
+ const error=comparison?.candidateError??null;
  const change=n=>{setPool(n);setCompared(null);setPhase('draft');setRun(null);setSaved(false)};
  const stages=['Compare','Approve','Simulate rollout','Verify'];
  const active=phase==='verified'?4:phase==='applied'?3:phase==='approved'?2:compared!==null?1:0;
@@ -84,7 +84,8 @@ function ProductionLab({phase,setPhase,pool,setPool,compared,setCompared}){
   <label className="range">Candidate pool <b>{pool}</b><input type="range" min="10" max="40" step="5" value={pool} disabled={phase==='applied'||phase==='verified'} onChange={e=>change(+e.target.value)}/></label>
   <button className="blue-button" disabled={busy||phase==='applied'||phase==='verified'} onClick={compareCandidate}>Run comparison →</button>
   {errorMessage&&<p role="alert">{errorMessage}</p>}
-  {compared!==null&&<div className="production-result"><h2>Comparison result</h2>
+  {compared!==null&&comparison&&!comparison.valid&&<p role="status">Candidate rejected. {comparison.reason}</p>}
+  {compared!==null&&comparison?.valid&&<div className="production-result"><h2>Comparison result</h2>
    <div className="lab-plot"><svg viewBox="0 0 680 170" role="img" aria-label="Illustrative error rate comparison">
     {[20,60,100,140].map(y=><line key={y} x1="35" x2="660" y1={y} y2={y} stroke="#cdd0de" strokeDasharray="4 4"/>)}
     <line x1="190" x2="190" y1="8" y2="155" stroke="#777d9b" strokeDasharray="4 4"/>

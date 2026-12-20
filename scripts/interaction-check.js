@@ -1,0 +1,55 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true});
+try{
+ for(const [width,height] of [[1440,900],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.argv[2]||'http://localhost:8787');
+  await page.getByRole('button',{name:'Reduced motion'}).waitFor();
+  await page.getByRole('button',{name:'FAQ',exact:true}).click();
+  const faq=page.getByText('Does the agent apply changes automatically?');
+  await faq.click();
+  assert.equal(await faq.evaluate(e=>e.parentElement.open),true);
+  await faq.press('Enter');
+  assert.equal(await faq.evaluate(e=>e.parentElement.open),false);
+  await page.getByRole('button',{name:'Explore demo'}).first().click();
+  const nav=page.getByRole('navigation',{name:'Workspace navigation'});
+  await nav.getByRole('button',{name:'Service map'}).click();
+  await page.getByRole('heading',{name:'Service map',exact:true}).waitFor(); const postgres=page.getByRole('button',{name:'PostgreSQL Affected',exact:true});
+  await postgres.focus();await postgres.press('Enter');
+  assert.equal(await postgres.getAttribute('aria-pressed'),'true');
+  await page.getByRole('heading',{name:'PostgreSQL'}).waitFor();
+  await nav.getByRole('button',{name:'Replay'}).click();
+  const slider=page.getByRole('slider',{name:'Replay position'});
+  await slider.focus();await slider.press('Home');
+  assert.equal(await slider.inputValue(),'0');
+  await page.getByRole('button',{name:/Play replay/}).click();
+  await page.getByRole('button',{name:/Pause/}).click();
+  await slider.focus();await slider.press('End');
+  assert.equal(await slider.inputValue(),'3');
+  await nav.getByRole('button',{name:'Fix lab'}).click();
+  const pool=page.getByRole('slider',{name:/Candidate pool/});
+  await pool.focus();await pool.press('Home');
+  await page.getByRole('button',{name:/Run comparison/}).click();
+  await page.getByText(/Candidate rejected/).waitFor();
+  assert.equal(await page.getByRole('button',{name:/Approve candidate/}).count(),0);
+  await pool.press('End');
+  await page.getByRole('button',{name:/Run comparison/}).click();
+  await page.getByRole('button',{name:/Approve candidate/}).waitFor();
+  page.once('dialog',d=>d.dismiss());
+  await page.getByRole('button',{name:/Approve candidate/}).click();
+  assert.equal(await page.getByRole('button',{name:/Simulate rollout/}).count(),0);
+  await nav.getByRole('button',{name:'Incidents'}).click();
+  await page.getByRole('button',{name:'Open investigation'}).click();
+  await page.getByRole('button',{name:'Run investigation'}).click();
+  await page.getByText('Investigation tool activity').click();
+  await page.getByText('read_events · completed').waitFor();
+  await page.getByRole('button',{name:'Exit demo'}).click();
+  await page.getByRole('heading',{name:'See the system behind the incident.'}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
+}finally{await browser.close();}
+console.log('Navigation, keyboard, reduced motion, replay and unsafe candidate checks passed');

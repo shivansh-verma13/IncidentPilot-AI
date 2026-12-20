@@ -1,28 +1,9 @@
-import {compare,simulate,anomalies} from './scenarios.js';
+import {compare,simulate} from './scenarios.js';
+import {investigate} from './agent.js';
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const fail=(message,status=400)=>json({error:message},status);
 const token=()=>crypto.randomUUID();
 const cookie=request=>(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('ip_demo='))?.slice(8);
-async function propose(env,s){
- const evidence=s.events.slice(0,3).map(([time,title,detail])=>({time,title,detail}));
- const fallback={candidate:s.fix,evidence,source:'rules',reason:'Restore the last healthy configuration.'};
- if(env.AI_ENABLED!=='true'||!env.AI)return fallback;
- // A small daily request cap limits exposure. The account must remain on Workers Free.
- const day=new Date().toISOString().slice(0,10);
- const slot=await env.DB.prepare('INSERT INTO ai_budget(day,requests) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1 WHERE requests<10 RETURNING requests').bind(day).first();
- if(!slot)return fallback;
- try{
-  const model=env.AI_MODEL==='gpt-oss'?'@cf/openai/gpt-oss-20b':'@cf/qwen/qwen3-30b-a3b-fp8';
-  const response=await env.AI.run(model,{messages:[
-   {role:'system',content:'Return JSON only with candidate (integer) and reason. Use only supplied evidence. Never execute changes.'},
-   {role:'user',content:JSON.stringify({parameter:s.parameter,baseline:s.baseline,events:evidence})}
-  ],max_tokens:256});
-  const raw=response.response??response.choices?.[0]?.message?.content;
-  const result=typeof raw==='string'?JSON.parse(raw):raw;
-  if(!result||!compare(s,result.candidate).valid)return fallback;
-  return {candidate:result.candidate,reason:String(result.reason||'Evidence-backed candidate').slice(0,500),evidence,source:model};
- }catch{return fallback;}
-}
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
@@ -54,8 +35,7 @@ export default {async fetch(request,env){
   const s=JSON.parse(row.data);
   const action=url.pathname.slice(5);
   if(action==='investigate'){
-   const signals=anomalies([1,1.1,1.2,s.baseError],1);
-   return json({proposal:await propose(env,s),signals,tools:['read_events','read_metrics','validate_candidate']});
+   return json(await investigate(env,s));
   }
   if(action==='compare'){
    const result=compare(s,input.candidate);

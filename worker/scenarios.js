@@ -28,3 +28,23 @@ export function simulate(s,value,seed=42){
 export function anomalies(values,baseline){
  return values.map((value,index)=>({index,value,anomalous:value>baseline*3}));
 }
+export function rollingAnomalies(values,initialBaseline,window=3){
+ const history=Array(window).fill(initialBaseline);
+ return values.map((value,index)=>{
+  const sorted=[...history].sort((a,b)=>a-b);
+  const baseline=sorted[Math.floor(sorted.length/2)];
+  const threshold=Math.max(baseline*3,baseline+0.5);
+  const anomalous=value>threshold;
+  // Exclude flagged points so an outage does not immediately become normal.
+  if(!anomalous){history.push(value);history.shift();}
+  return {index,value,baseline,threshold,anomalous};
+ });
+}
+export function evaluateDetection(cases){
+ let tp=0,fp=0,fn=0,tn=0;
+ for(const c of cases){
+  const detected=rollingAnomalies(c.values,c.baseline);
+  detected.forEach((d,i)=>{if(d.anomalous&&c.labels[i])tp++;else if(d.anomalous)fp++;else if(c.labels[i])fn++;else tn++;});
+ }
+ return {tp,fp,fn,tn,precision:tp/(tp+fp||1),recall:tp/(tp+fn||1)};
+}

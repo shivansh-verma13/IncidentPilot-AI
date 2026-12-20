@@ -61,7 +61,7 @@ function Mark(){return <svg className="brand-mark" viewBox="0 0 40 40" aria-hidd
 function Arrow(){return <span aria-hidden="true">↗</span>}
 function Stack({s,selected,onSelect}){
  const w=s.w/2,h=w*.48;
- return <g transform={'translate('+s.x+' '+s.y+')'} className={'tower '+(selected?'is-selected':'')} role="button" tabIndex="0" aria-label={s.name+' '+s.status} onClick={onSelect} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect()}}}>
+ return <g transform={'translate('+s.x+' '+s.y+')'} className={'tower '+(selected?'is-selected':'')} role="button" tabIndex="0" aria-pressed={selected} aria-label={s.name+' '+s.status} onClick={onSelect} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect()}}}>
   <path d={'M'+(-w-15)+' 0 0 '+(-h-7)+' '+(w+15)+' 0 0 '+(h+7)+'Z'} fill="#242b84" stroke={selected?'#fff4b5':'#727cf1'} strokeWidth={selected?2.5:1}/>
   {selected&&<path className="selection-ring" d={'M'+(-w-21)+' 0 0 '+(-h-11)+' '+(w+21)+' 0 0 '+(h+11)+'Z'} fill="none" stroke="#fff4b5" strokeWidth="2"/>}
   {Array.from({length:s.layers},(_,i)=>{
