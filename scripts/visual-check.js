@@ -7,7 +7,7 @@ try{
  for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://localhost:8787',{waitUntil:'networkidle'});
+  await page.goto(process.argv[2]||'http://localhost:8787',{waitUntil:'networkidle'});
   await page.screenshot({path:'work/visual-review/'+name+'-landing.png',fullPage:true});
   await page.getByRole('button',{name:'Explore demo'}).first().click();
   await page.getByRole('heading',{name:'Incidents',exact:true}).waitFor();
