@@ -1,3 +1,4 @@
+import {showcase,reportStatus} from './showcase.js';
 import {ingestSentry,opsRequest} from './ops.js';
 import {compare,simulate} from './scenarios.js';
 import {investigate} from './agent.js';
@@ -9,6 +10,8 @@ export default {async fetch(request,env){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  try{
+  if(url.pathname==='/api/integrations/github-status')return await reportStatus(request,env);
+  if(url.pathname==='/api/showcase'&&request.method==='GET')return json(await showcase(env));
   if(url.pathname==='/api/integrations/sentry')return await ingestSentry(request,env);
   if(url.pathname.startsWith('/api/ops/'))return await opsRequest(request,env);
   if(request.method==='POST'){

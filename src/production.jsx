@@ -1,3 +1,4 @@
+import Showcase from './Showcase';
 import Ops from './Ops';
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -5,7 +6,7 @@ import {Mark,Arrow,MapPanel,Replay,Walkthrough,services,serviceFacts,events,even
 import './production.css';
 import {api} from './api';
 
-const routes={Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
+const routes={'Live status':'/live',Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
 const routeNames=Object.fromEntries(Object.entries(routes).map(([k,v])=>[v,k]));
 function current(){return routeNames[location.hash.slice(1)||'/']||'Overview'}
 function Brand(){return <span className="brand"><Mark/><b>IncidentPilot</b></span>}
@@ -13,7 +14,7 @@ function PublicPage({go,motion,setMotion,reduced,selected,setSelected}){
  const scroll=id=>document.getElementById(id)?.scrollIntoView({behavior:reduced?'instant':'smooth'});
  return <div className="public-page">
   <header className="site-header"><button className="brand-button" onClick={()=>scroll('public-top')}><Brand/></button>
-   <nav aria-label="Public navigation"><button onClick={()=>scroll('sample-investigation')}>Product</button><button onClick={()=>scroll('how-it-works')}>How it works</button><button onClick={()=>scroll('faq')}>FAQ</button></nav>
+   <nav aria-label="Public navigation"><button onClick={()=>scroll('sample-investigation')}>Product</button><button onClick={()=>scroll('how-it-works')}>How it works</button><button onClick={()=>scroll('faq')}>FAQ</button><button onClick={()=>go('Live status')}>Live status</button></nav>
    <button className="blue-button" onClick={()=>go('Incidents')}>Explore demo <Arrow/></button>
   </header>
   <main id="public-top"><section className="hero"><div className="hero-copy"><div className="product-label"><i/> Incident response workspace</div><h1>See the system behind the incident.</h1><p>Explore service dependencies, replay the signals and review a proposed fix before it reaches production.</p><div className="hero-actions"><button className="blue-button" onClick={()=>go('Incidents')}>Explore demo <Arrow/></button><button className="text-button" onClick={()=>scroll('sample-investigation')}>See how it works →</button></div><div className="palette" aria-label="Service color key">{services.map(s=><span key={s.name} style={{background:s.colors[0]}}/>)}</div></div>
@@ -118,6 +119,7 @@ function Production(){
  const go=p=>{const target=routes[p]||'/';if(location.hash==='#'+target){setPage(p);window.scrollTo(0,0)}else location.hash=target};
  const props={go,motion,setMotion,reduced,selected,setSelected,step,setStep,phase,setPhase,pool,setPool,compared,setCompared};
  if(page==='Operations')return <Ops/>;
+ if(page==='Live status')return <Showcase/>;
  return page==='Overview'?<div className={motion?'motion-enabled':'motion-disabled'}><PublicPage {...props}/></div>:<Console page={page} {...props}/>;
 }
 createRoot(document.getElementById('root')).render(<Production/>);
