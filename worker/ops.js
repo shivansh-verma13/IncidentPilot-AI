@@ -1,3 +1,4 @@
+import {completeLocal} from './agent.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 
 const encoder=new TextEncoder();
@@ -7,7 +8,10 @@ const error=(message,status)=>response({error:message},status);
 const list=value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
 const uuid=()=>crypto.randomUUID();
 const clean=(v,n)=>String(v||'').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n);
-const projectAllowed=(env,id)=>list(env.SENTRY_PROJECT_IDS).includes(String(id));
+function workerMapping(env){
+ try{const m=JSON.parse(env.CF_WORKERS_JSON||'{}');return m&&typeof m==='object'&&!Array.isArray(m)?m:{};}catch{return {};}
+}
+const projectAllowed=(env,id)=>list(env.SENTRY_PROJECT_IDS).includes(String(id))||Object.hasOwn(workerMapping(env),String(id));
 const hex=bytes=>Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
 
 export async function authenticate(request,env){
@@ -47,13 +51,6 @@ async function audit(env,actor,action,target){
 
 export async function ingestSentry(request,env){
  if(!env.SENTRY_WEBHOOK_SECRET||!env.SENTRY_PROJECT_IDS)return error('Integration not configured',503);
- if(request.method==='GET'&&path==='actions'){
-  const id=url.searchParams.get('incident')||'';
-  const incident=await env.DB.prepare('SELECT project_id FROM live_incidents WHERE id=?').bind(id).first();
-  if(!incident||!projectAllowed(env,incident.project_id))return error('Incident unavailable',404);
-  const rows=await env.DB.prepare('SELECT * FROM live_actions WHERE incident_id=? ORDER BY created DESC LIMIT 20').bind(id).all();
-  return response(rows.results);
- }
  if(request.method!=='POST')return error('Method not allowed',405);
  let bytes;try{bytes=await limitedBody(request);}catch{return error('Body too large',413);}
  if(!await verifySentry(bytes,request.headers.get('Sentry-Hook-Signature'),env.SENTRY_WEBHOOK_SECRET))return error('Invalid signature',401);
@@ -61,7 +58,7 @@ export async function ingestSentry(request,env){
  let data;try{data=JSON.parse(new TextDecoder().decode(bytes));}catch{return error('Invalid JSON',400);}
  const issue=data?.data?.issue;
  const id=String(issue?.id||''),project=String(issue?.project?.id||'');
- if(!/^\d{1,20}$/.test(id)||!/^\d{1,20}$/.test(project)||!projectAllowed(env,project))return error('Issue or project not allowed',403);
+ if(!/^\d{1,20}$/.test(id)||!/^\d{1,20}$/.test(project)||!list(env.SENTRY_PROJECT_IDS).includes(project))return error('Issue or project not allowed',403);
  const digest=hex(await crypto.subtle.digest('SHA-256',bytes));
  const now=Date.now(),seen=Date.parse(issue.lastSeen);
  if(!Number.isFinite(seen)||seen>now+300000)return error('Invalid issue timestamp',400);
@@ -83,6 +80,11 @@ function actions(env,project){
 }
 
 export async function sentryWindow(env,incident,start,end){
+ if(incident.id.startsWith('cf_')){
+  const worker=await cloudflareWindow(env,incident.project_id,start,end);
+  if(!worker||worker.requests===0)throw Error('No Worker traffic in this window');
+  return {count:worker.errors,capped:false,start,end,worker};
+ }
  if(!env.SENTRY_ORG||!env.SENTRY_READ_TOKEN||!/^[a-z0-9_-]+$/i.test(env.SENTRY_ORG))throw Error('Sentry read access not configured');
  const url=new URL('https://sentry.io/api/0/organizations/'+encodeURIComponent(env.SENTRY_ORG)+'/issues/'+incident.id+'/events/');
  url.searchParams.set('start',new Date(start).toISOString());url.searchParams.set('end',new Date(end).toISOString());
@@ -114,7 +116,7 @@ export async function cloudflareWindow(env,project,start,end){
 export async function investigateLive(env,incident){
  const end=Date.now(),recent=await sentryWindow(env,incident,end-300000,end);
  const previous=await sentryWindow(env,incident,end-600000,end-300000);
- const worker=await cloudflareWindow(env,incident.project_id,end-300000,end);
+ const worker=recent.worker||await cloudflareWindow(env,incident.project_id,end-300000,end);
  let config;try{config=JSON.parse(env.OPS_ACTIONS_JSON||'[]');}catch{config=[];}
  const eligible=actions(env,incident.project_id).filter(a=>{
   const rule=Array.isArray(config)&&config.find(x=>x.key===a.key&&String(x.projectId)===incident.project_id);
@@ -123,24 +125,19 @@ export async function investigateLive(env,incident){
  let recommendation=null,source='rules',fallbackReason=null;
  if(!recent.capped&&!previous.capped&&recent.count>previous.count&&eligible.length){
   recommendation=eligible.length===1?eligible[0].key:null;
-  if(env.OPS_AI_ENABLED==='true'&&env.AI){
+  if(env.LOCAL_MODEL_URL){
    try{
-    const day=new Date().toISOString().slice(0,10);
-    const slot=await env.DB.prepare('INSERT INTO ai_budget(day,requests) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1 WHERE requests<10 RETURNING requests').bind(day).first();
-    if(!slot)throw Error('Budget exhausted');
-    const result=await env.AI.run('@cf/qwen/qwen3.8-27b',{messages:[
-     {role:'system',content:'Select one allowed action key or null. Return JSON with action only. Counts alone cannot establish cause. Never execute actions.'},
+    const {result}=await completeLocal(env,[
+     {role:'system',content:'Select one allowed action key or null. Counts alone cannot establish cause. Never execute actions.'},
      {role:'user',content:JSON.stringify({recentCount:recent.count,previousCount:previous.count,allowedKeys:eligible.map(a=>a.key)})}
-    ],max_tokens:100});
-    const parsed=typeof result.response==='string'?JSON.parse(result.response):result.response;
-    if(parsed?.action===null||eligible.some(a=>a.key===parsed?.action)){recommendation=parsed.action;source='workers-ai';}
+    ],{type:'object',properties:{action:{type:['string','null'],enum:[...eligible.map(a=>a.key),null]}},required:['action'],additionalProperties:false});
+    if(result?.action===null||eligible.some(a=>a.key===result?.action)){recommendation=result.action;source='local-model';}
     else throw Error('Invalid suggestion');
-   }catch{fallbackReason='Model unavailable or suggestion invalid';}
-  }
- }
+   }catch{fallbackReason='Local model unavailable or suggestion invalid';}
+  } }
  return {incident,window:recent,previous,worker,actions:actions(env,incident.project_id),recommendation,source,fallbackReason,
-  trace:['read_sentry_recent','read_sentry_baseline','evaluate_allowlisted_actions'],
-  hypothesis:'Issue event volume is evidence of impact. A causal diagnosis requires additional service evidence.'};
+  trace:incident.id.startsWith('cf_')?['read_worker_recent','read_worker_baseline','evaluate_allowlisted_actions']:['read_sentry_recent','read_sentry_baseline','evaluate_allowlisted_actions'],
+  hypothesis:'Observed errors indicate possible impact. A causal diagnosis requires additional service evidence.'};
 }
 export async function opsRequest(request,env){
  const actor=await authenticate(request,env);
@@ -149,7 +146,7 @@ export async function opsRequest(request,env){
  if(request.method==='GET'&&path==='login')return Response.redirect(new URL('/#/ops',url).href,303);
  if(request.method==='GET'&&path==='incidents'){
   const rows=await env.DB.prepare('SELECT * FROM live_incidents ORDER BY received DESC LIMIT 100').all();
-  return response({actor:{approver:actor.approver},configured:!!env.SENTRY_READ_TOKEN,dispatchEnabled:env.OPS_DISPATCH_ENABLED==='true'&&!!env.REMEDIATION_URL&&!!env.REMEDIATION_TOKEN,
+  return response({actor:{approver:actor.approver},configured:!!env.SENTRY_READ_TOKEN||Object.keys(workerMapping(env)).length>0,syncEnabled:!!env.CF_ANALYTICS_TOKEN&&Object.keys(workerMapping(env)).length>0,dispatchEnabled:env.OPS_DISPATCH_ENABLED==='true'&&!!env.REMEDIATION_URL&&!!env.REMEDIATION_TOKEN,
    incidents:rows.results.filter(i=>projectAllowed(env,i.project_id)).map(i=>({...i,actions:actions(env,i.project_id)}))});
  }
  if(request.method==='GET'&&path==='actions'){
@@ -162,7 +159,28 @@ export async function opsRequest(request,env){
  if(request.method!=='POST')return error('Method not allowed',405);
  if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return error('Same-origin JSON required',403);
  let input;try{input=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}catch{return error('Invalid request',400);}
- const id=String(input.incident||'');if(!/^\d{1,20}$/.test(id))return error('Invalid incident',400);
+ if(path==='sync-workers'){
+  if(!actor.approver)return error('Approver access required',403);
+  const mapping=Object.entries(workerMapping(env)).filter(([id,name])=>/^\d{1,20}$/.test(id)&&typeof name==='string'&&/^[a-z0-9_-]{1,63}$/i.test(name));
+  if(!mapping.length||mapping.length>10||!env.CF_ANALYTICS_TOKEN)return error('Worker monitoring not configured',503);
+  const now=Date.now();
+  const lock=await env.DB.prepare("INSERT INTO ops_sync_lock(name,started) VALUES('workers',?) ON CONFLICT(name) DO UPDATE SET started=excluded.started WHERE ops_sync_lock.started<? RETURNING started").bind(now,now-60000).first();
+  if(!lock)return error('Wait one minute before syncing again',429);
+  let count=0;
+  try{
+   for(const [project,name] of mapping){
+    const metric=await cloudflareWindow(env,project,now-300000,now);
+    if(!metric||!metric.requests)continue;
+    const status=metric.errors>0&&metric.errorRate>=0.05?'unresolved':'resolved';
+    if(status==='unresolved')count++;
+    await env.DB.prepare(`INSERT INTO live_incidents(id,project_id,title,level,status,last_seen,received) VALUES(?,?,?,'error',?,?,?)
+      ON CONFLICT(id) DO UPDATE SET status=excluded.status,last_seen=excluded.last_seen,received=excluded.received`)
+      .bind('cf_'+project,project,'Worker errors · '+name,status,now,now).run();
+   }
+  }catch{return error('Worker analytics sync failed',503);}
+  await audit(env,actor.email,'sync_workers','workers');return response({stage:'synced',active:count});
+ }
+ const id=String(input.incident||'');if(!/^(?:\d{1,20}|cf_\d{1,20})$/.test(id))return error('Invalid incident',400);
  const incident=await env.DB.prepare('SELECT * FROM live_incidents WHERE id=?').bind(id).first();
  if(!incident||!projectAllowed(env,incident.project_id))return error('Incident unavailable',404);
  if(path==='investigate'){
@@ -178,7 +196,7 @@ export async function opsRequest(request,env){
   let rules;try{rules=JSON.parse(env.OPS_ACTIONS_JSON||'[]');}catch{rules=[];}
   const rule=Array.isArray(rules)&&rules.find(a=>a.key===action.key&&String(a.projectId)===incident.project_id);
   if(!Number.isInteger(rule?.minEvents)||rule.minEvents<1||baseline.count<rule.minEvents)return error('Action evidence threshold not met',409);
-  try{baseline.worker=await cloudflareWindow(env,incident.project_id,end-300000,end);}catch{return error('Cloudflare baseline unavailable',503);}
+  try{baseline.worker=baseline.worker||await cloudflareWindow(env,incident.project_id,end-300000,end);}catch{return error('Cloudflare baseline unavailable',503);}
   const run=uuid();
   await env.DB.prepare("INSERT INTO live_actions(id,incident_id,action_key,stage,proposed_by,baseline,created) VALUES(?,?,?,'proposed',?,?,?)").bind(run,id,action.key,actor.email,JSON.stringify(baseline),end).run();
   await audit(env,actor.email,'propose',run);return response({run,action,baseline,stage:'proposed'});
@@ -218,7 +236,7 @@ export async function opsRequest(request,env){
   if(Date.now()<end)return error('Wait for the five-minute recovery window',409);
   let measured;try{measured=await sentryWindow(env,incident,start,end);}catch{return error('Recovery evidence unavailable',503);}
   const baseline=JSON.parse(record.baseline);
-  let worker=null;try{worker=await cloudflareWindow(env,incident.project_id,start,end);}catch{return error('Cloudflare recovery evidence unavailable',503);}
+  let worker=null;try{worker=measured.worker||await cloudflareWindow(env,incident.project_id,start,end);}catch{return error('Cloudflare recovery evidence unavailable',503);}
   const workerRecovered=!baseline.worker||!!(worker&&worker.requests>0&&baseline.worker.requests>0&&worker.errorRate<baseline.worker.errorRate);
   const recovered=!measured.capped&&measured.count<baseline.count&&workerRecovered;
   const result={baseline,measured,worker,recovered,criterion:'Fewer issue events and, when configured, a lower Worker error rate than the baseline. This does not prove full service recovery.'};

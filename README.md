@@ -6,9 +6,9 @@ Live Cloudflare deployment: https://incidentpilot-ai.incidentpilot-ai.workers.de
 
 ## Architecture
 
-The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. Optional Workers AI suggestions are validated against the evidence-backed configuration. No production systems are connected.
+The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. The public demo uses deterministic suggestions. The separate operations workspace supports optional production integrations.
 
-The Worker defaults to rules only. AI is disabled until the account owner confirms the Workers Free plan and explicitly enables it. The optional AI adapter supports Qwen and GPT-OSS, with a ten-request daily application cap and a deterministic fallback. This cap does not guarantee zero cost on a paid account. Keep the account on Free and check Cloudflare usage.
+The deployed Worker has no hosted AI binding. Local Qwen inference is available for self-hosted development, with a rules fallback. No paid inference is configured.
 
 ## Local development
 
@@ -42,7 +42,7 @@ Three seeded scenarios are available in the D1 incident API. The approved interf
 
 ## Limits and references
 
-Cloudflare Workers Free has request and CPU limits. D1 and Workers AI have separate quotas. Workers AI offers 10,000 neurons per day on Free; excess calls fail. See [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/). Keep inference disabled until the account plan is verified.
+Cloudflare Workers and D1 have separate free-tier limits. Check the account plan and usage before connecting real traffic. Free-tier limits may interrupt service. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
 The architecture handoff and user guide are included in `architecture.html` and `guide.md`. The design source is the approved production prototype from the earlier design conversation.
 
@@ -70,7 +70,7 @@ npx wrangler dev --local --port 8790 --var LOCAL_MODEL_URL:http://127.0.0.1:8099
 
 Open http://localhost:8790 to try local inference. The Worker accepts only loopback HTTP model endpoints when explicitly configured. Never set this variable for a public deployment. The adapter validates structured output and falls back to rules on errors. The benchmark reports actual source, validation and latency for each scenario. Its detection metrics use 15 labeled synthetic windows and do not establish real-world accuracy.
 
-Hosted inference remains disabled in the deployed configuration. Cloudflare model access and billing must be checked before enabling it. The application cap counts requests, not neurons, and does not guarantee a spending limit on paid plans. The model can choose the order of the two read-only evidence tools. The orchestrator enforces the allowlist, requires both sources and validates the proposal. Rules provide the same workflow when inference is disabled or fails. The model cannot approve or execute changes. All rollout and verification signals are synthetic.
+Hosted inference is unavailable in this deployment. The local model can choose the order of the two read-only evidence tools. The orchestrator validates proposals and uses rules when no local model is configured. The public demo uses synthetic rollout and verification signals.
 
 ## Production operations
 

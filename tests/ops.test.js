@@ -8,7 +8,7 @@ import {authenticate,ingestSentry,opsRequest,verifySentry} from '../worker/ops.j
 
 function database(){
  const db=new DatabaseSync(':memory:');
- for(const f of ['0001_init.sql','0002_seed.sql','0003_live_ops.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+ for(const f of ['0001_init.sql','0002_seed.sql','0003_live_ops.sql','0004_sync_lock.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
  const wrap=(sql,args=[])=>({
   bind:(...values)=>wrap(sql,values),
   first:async()=>db.prepare(sql).get(...args)||null,
@@ -41,7 +41,7 @@ test('signed ingestion, identity, approval, dispatch and measured verification',
   }
   if(url.hostname==='api.cloudflare.com'){
    assert.equal(init.headers.Authorization,'Bearer analytics-token');
-   const query=JSON.parse(init.body);assert.equal(query.variables.scriptName,'checkout-worker');
+   const query=JSON.parse(init.body);assert.ok(['checkout-worker','gateway-worker'].includes(query.variables.scriptName));
    const after=Date.parse(query.variables.start)>=initial;
    return Response.json({data:{viewer:{accounts:[{workersInvocationsAdaptive:[{sum:{requests:100,errors:after?1:10}}]}]}}});
   }  if(url.hostname==='deploy.example'){
@@ -84,5 +84,13 @@ test('signed ingestion, identity, approval, dispatch and measured verification',
   const verified=await op('verify',jwt,{incident:'123',run});
   assert.equal(verified.status,200);assert.equal(verified.body.recovered,true);assert.equal(verified.body.worker.errors,1);
   assert.ok((await DB.prepare('SELECT * FROM ops_audit').all()).results.length>=4);
+  env.CF_WORKERS_JSON='{"43":"gateway-worker"}';delete env.SENTRY_READ_TOKEN;delete env.SENTRY_PROJECT_IDS;
+  assert.equal((await op('sync-workers',viewer,{})).status,403);
+  assert.equal((await op('sync-workers',jwt,{})).status,200);
+  assert.equal((await op('sync-workers',jwt,{})).status,429);
+  assert.ok((await op('incidents')).body.incidents.some(i=>i.id==='cf_43'));
+  const cf=await op('investigate',jwt,{incident:'cf_43'});
+  assert.equal(cf.status,200);assert.equal(cf.body.window.worker.requests,100);
+  assert.equal(cf.body.trace[0],'read_worker_recent');
  }finally{globalThis.fetch=realFetch;Date.now=realNow;DB.close()}
 });

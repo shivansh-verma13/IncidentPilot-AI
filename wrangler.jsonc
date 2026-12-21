@@ -14,7 +14,7 @@
     "database_id": "9503cfbd-4351-45ed-b9cb-17cba28e1475",
     "migrations_dir": "migrations"
   }],
-  "ai": { "binding": "AI" },
-  "vars": { "AI_ENABLED": "false", "AI_MODEL": "qwen" },
+
+
   "observability": { "enabled": true }
 }

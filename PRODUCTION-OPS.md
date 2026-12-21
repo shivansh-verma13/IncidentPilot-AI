@@ -8,13 +8,19 @@ The public demo remains synthetic. The private operations workspace is available
 2. Set Worker variables `ACCESS_TEAM_DOMAIN` (for example `team.cloudflareaccess.com`), `ACCESS_AUD` (the application audience), `OPS_VIEWERS` and `OPS_APPROVERS` (comma-separated email addresses). Approvers also have view access. JWT signatures, issuer, audience and expiry are checked server-side. Configure Access on every hostname that serves this Worker.
 3. Use Wrangler secrets or the Cloudflare dashboard for tokens. Never paste secrets into source control or chat.
 
-## Connect Sentry
+## Optional Sentry connection
 
-Create an internal Sentry integration with issue webhooks pointing to `https://YOUR_HOST/api/integrations/sentry`. Set `SENTRY_WEBHOOK_SECRET` to its client secret, `SENTRY_PROJECT_IDS` to the allowed numeric project IDs, `SENTRY_ORG` to the organization slug and `SENTRY_READ_TOKEN` to a token with `event:read` access. The webhook verifies the raw-body HMAC and stores only issue ID, project ID, title, level, status and timestamps. Titles can contain sensitive data, so restrict operator access and review retention before ingestion.
+Only use Sentry if the required integration and API are available on your existing free plan. Do not upgrade or start a paid trial. Create an internal Sentry integration with issue webhooks pointing to `https://YOUR_HOST/api/integrations/sentry`. Set `SENTRY_WEBHOOK_SECRET` to its client secret, `SENTRY_PROJECT_IDS` to the allowed numeric project IDs, `SENTRY_ORG` to the organization slug and `SENTRY_READ_TOKEN` to a token with `event:read` access. The webhook verifies the raw-body HMAC and stores only issue ID, project ID, title, level, status and timestamps. Titles can contain sensitive data, so restrict operator access and review retention before ingestion.
 
 Sentry issue events are queried in adjacent five-minute windows. Counts are capped at 100 and capped results cannot establish recovery. A Sentry issue is not a service-level health guarantee. Check event sampling and ingestion delay before interpreting results.
 
-## Optional Cloudflare Worker telemetry
+## Free-first Cloudflare Workers monitoring
+
+Sentry is not required. Set `CF_ACCOUNT_ID`, a narrowly scoped read-only `CF_ANALYTICS_TOKEN`, and `CF_WORKERS_JSON` to a mapping from numeric local project IDs to Worker script names, for example `{"42":"my-worker"}`. These IDs are local labels, not Cloudflare account IDs. Use the private workspace's **Sync Cloudflare Workers** button as an authorized operator. It creates or updates incidents when a five-minute window has errors and an error rate of at least 5%. Sync is limited to once per minute and ten configured Workers. A window with no traffic is inconclusive.
+
+Configure Cloudflare Access using the steps above. Confirm the Workers and D1 account plans are Free before enabling monitoring. The application cannot inspect or change your account billing plan. Do not upgrade to resolve a quota error.
+
+## Additional Cloudflare telemetry
 
 Set `CF_ACCOUNT_ID`, `CF_ANALYTICS_TOKEN` with read-only account analytics permissions, and `CF_WORKERS_JSON` to a JSON mapping from Sentry project IDs to exact Worker script names. Queries use the Cloudflare GraphQL Analytics API. Only configured scripts can be queried. When enabled, recovery requires both a lower issue count and a lower Worker error rate with nonzero traffic. Adaptive analytics can be delayed or sampled.
 
@@ -28,7 +34,9 @@ After five minutes, an operator can request measured verification. Audit records
 
 ## AI and cost
 
-Operations model inference is off by default. `OPS_AI_ENABLED=true` enables an optional Workers AI recommendation using only counts and allowed action keys. It cannot execute actions. Verify the Cloudflare billing plan first. The shared ten-request daily application cap is not a monetary cap. Rules remain available if inference fails. Do not enable paid services without authorization.
+The deployed Worker has no Workers AI binding and cannot call hosted AI. Recommendations use rules. For local development only, a loopback model can be configured with `LOCAL_MODEL_URL` as described in the README. Local inference requires your own hardware. No paid AI provider is required.
+
+Cloudflare Free quotas can interrupt service. A paid account can still incur its existing subscription or usage charges. Confirm the account is on Free and leave paid upgrades, trials and overages disabled.
 
 ## Verification
 

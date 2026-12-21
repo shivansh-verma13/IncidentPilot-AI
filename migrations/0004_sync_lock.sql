@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS ops_sync_lock (
+ name TEXT PRIMARY KEY, started INTEGER NOT NULL
+);
