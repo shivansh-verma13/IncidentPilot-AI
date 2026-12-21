@@ -1,6 +1,6 @@
 # IncidentPilot AI
 
-An incident investigation and fix verification workspace for small backend teams. The interface is adapted from the approved IncidentPilot production prototype. All incidents and rollout results are synthetic.
+An incident investigation and fix verification workspace for small backend teams. The interface is adapted from the approved IncidentPilot production prototype. The public demo uses synthetic incidents and rollout results. Signed-in users can record their own incident evidence and decisions.
 
 Live Cloudflare deployment: https://incidentpilot-ai.incidentpilot-ai.workers.dev
 
@@ -8,7 +8,7 @@ Live Cloudflare deployment: https://incidentpilot-ai.incidentpilot-ai.workers.de
 
 The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. The public demo uses deterministic suggestions. The separate operations workspace supports optional production integrations.
 
-The deployed Worker has no hosted AI binding. Local Qwen inference is available for self-hosted development, with a rules fallback. No paid inference is configured.
+The Worker includes a disabled-by-default hosted AI binding. Local Qwen inference is available for self-hosted development, with a rules fallback. No paid inference is configured.
 
 ## Local development
 
@@ -38,7 +38,7 @@ The GitHub workflow verifies tests and builds on pushes and pull requests. Deplo
 
 Open the checkout incident, inspect its evidence and run the investigation. In Fix Lab compare the candidate, approve the controlled simulation, simulate rollout and verify the measured windows. Save the regression test to D1. A demo session owns its records. Demo sessions are anonymous and do not grant production privileges.
 
-Three seeded scenarios are available in the D1 incident API. The approved interface showcases checkout. Real identity, ingestion and production deployment integrations are future work.
+Three seeded scenarios are available in the D1 incident API. The approved interface showcases checkout. The private workspace supports passkey registration and sign-in, incident recording, deterministic evidence review, proposal approval and manually recorded verification. It does not deploy production changes. Connected operations require separate configuration.
 
 ## Limits and references
 
@@ -70,7 +70,7 @@ npx wrangler dev --local --port 8790 --var LOCAL_MODEL_URL:http://127.0.0.1:8099
 
 Open http://localhost:8790 to try local inference. The Worker accepts only loopback HTTP model endpoints when explicitly configured. Never set this variable for a public deployment. The adapter validates structured output and falls back to rules on errors. The benchmark reports actual source, validation and latency for each scenario. Its detection metrics use 15 labeled synthetic windows and do not establish real-world accuracy.
 
-Hosted inference is unavailable in this deployment. The local model can choose the order of the two read-only evidence tools. The orchestrator validates proposals and uses rules when no local model is configured. The public demo uses synthetic rollout and verification signals.
+Hosted inference is disabled by default pending confirmation of the free plan. The local model can choose the order of the two read-only evidence tools. The orchestrator validates proposals and uses rules when no local model is configured. The public demo uses synthetic rollout and verification signals.
 
 ## Production operations
 
@@ -85,3 +85,7 @@ Before enabling, confirm the Cloudflare account uses Workers Free and that no pa
 After confirming the plan, set `CLOUD_AI_FREE_PLAN_CONFIRMED=true` and `CLOUD_AI_ENABLED=true` in the Worker configuration. Enable `CLOUD_OPS_AI_ENABLED` only after reviewing production data handling. Deploy, run a controlled investigation and check its reported source. No inference calls are made while the flags are false.
 
 [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+## Private accounts
+
+Open [Sign in](https://incidentpilot-ai.incidentpilot-ai.workers.dev/#/sign-in) and choose Create account. A device passkey is required. Each account has an isolated D1 workspace. Passkey recovery and additional passkeys are not yet supported, so retain access to the registered passkey provider. Private evidence stays in D1 and is reviewed with deterministic rules. Approval records a decision and never changes production. Use `node scripts/account-check.js http://localhost:8791` against a local Wrangler server to exercise registration, sign-in, isolation and the review workflow with a virtual authenticator.

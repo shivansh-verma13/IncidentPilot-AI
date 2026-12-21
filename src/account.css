@@ -1,0 +1,30 @@
+.account-shell{min-height:100vh;background:#f7f3e8;color:#17243c;font-family:Manrope,system-ui,sans-serif}
+.account-header{display:flex;align-items:center;justify-content:space-between;padding:20px clamp(20px,5vw,80px);border-bottom:1px solid #d5d2c8}
+.account-entry{max-width:1100px;margin:auto;display:grid;grid-template-columns:1fr 420px;gap:clamp(32px,7vw,100px);padding:clamp(40px,8vw,110px) 24px;align-items:start}
+.account-intro h1,.private-heading h1{font-family:'Space Grotesk',system-ui,sans-serif;letter-spacing:-.045em;line-height:1.05;margin:0 0 18px}
+.account-intro h1{font-size:clamp(42px,6vw,76px);max-width:640px}
+.account-intro p,.account-form p,.private-workspace p{line-height:1.6}
+.account-line{display:flex;align-items:center;gap:10px;margin-top:35px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.account-line i{width:13px;height:13px;border-radius:3px;background:#67f3bd}.account-line i:nth-of-type(2){background:#ff8475}.account-line i:nth-of-type(3){background:#c4a5ff}
+.account-form,.private-detail{background:#fffdf6;border:1px solid #d5d2c8;border-radius:15px;padding:clamp(22px,3vw,36px)}
+.account-form h2,.private-detail h2,.private-list h2{font-family:'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em;margin:18px 0 8px}
+.account-tabs{display:flex;border-bottom:1px solid #d5d2c8;gap:16px}
+.account-tabs button{background:none;border:0;padding:10px 2px;color:#39465c;font:inherit;cursor:pointer}
+.account-tabs button[aria-pressed=true]{color:#184bb6;border-bottom:3px solid #2459cb;font-weight:700}
+.account-form form,.private-detail form{display:grid;gap:12px;margin-top:22px}
+.account-shell label{display:grid;gap:7px;font-weight:600;font-size:15px}
+.account-shell input,.account-shell textarea{width:100%;box-sizing:border-box;border:1px solid #a7adba;border-radius:8px;background:#fff;color:#17243c;font:inherit;padding:11px 12px}
+.account-shell textarea{resize:vertical;min-height:80px}
+.account-shell :focus-visible{outline:3px solid #2459cb;outline-offset:3px}
+.account-note,.account-form small,.private-list small{font-size:13px;color:#46536a}
+.account-error{color:#962d28;background:#ffe7df;padding:10px;border-radius:8px}
+.private-workspace{max-width:1250px;margin:auto;padding:36px clamp(20px,5vw,70px)}
+.private-heading,.private-list-head,.private-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.private-heading h1{font-size:clamp(36px,5vw,58px);margin:0}.private-heading p{margin:8px 0 24px}
+.private-layout{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:22px;align-items:start}
+.private-list{border-top:2px solid #17243c;padding-top:10px}.private-list-head{margin-bottom:12px}
+.incident-pick{display:grid;gap:5px;text-align:left;width:100%;padding:14px;background:transparent;border:0;border-bottom:1px solid #d5d2c8;color:#17243c;cursor:pointer;font:inherit;overflow-wrap:anywhere}
+.incident-pick[aria-current=true]{background:#e2eaff;border-radius:8px}
+.private-detail{overflow-wrap:anywhere}.review-block{border-top:1px solid #d5d2c8;margin-top:20px;padding-top:10px}.preserve-text{white-space:pre-wrap}.account-loading{padding:40px}
+@media(max-width:760px){.account-entry,.private-layout{grid-template-columns:1fr}.account-entry{gap:24px;padding:30px 20px}.account-intro h1{font-size:40px}.account-line{margin-top:14px}.account-header{padding:14px 20px}.private-workspace{padding:24px 16px}}
+@media(prefers-reduced-motion:reduce){.account-shell *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

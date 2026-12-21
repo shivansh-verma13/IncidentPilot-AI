@@ -1,3 +1,4 @@
+import {AccountPage,PrivateWorkspace} from './Account';
 import Showcase from './Showcase';
 import Ops from './Ops';
 import React,{useEffect,useState} from 'react';
@@ -6,7 +7,7 @@ import {Mark,Arrow,MapPanel,Replay,Walkthrough,services,serviceFacts,events,even
 import './production.css';
 import {api} from './api';
 
-const routes={'Live status':'/live',Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
+const routes={'Sign in':'/sign-in','My workspace':'/workspace','Live status':'/live',Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
 const routeNames=Object.fromEntries(Object.entries(routes).map(([k,v])=>[v,k]));
 function current(){return routeNames[location.hash.slice(1)||'/']||'Overview'}
 function Brand(){return <span className="brand"><Mark/><b>IncidentPilot</b></span>}
@@ -15,15 +16,15 @@ function PublicPage({go,motion,setMotion,reduced,selected,setSelected}){
  return <div className="public-page">
   <header className="site-header"><button className="brand-button" onClick={()=>scroll('public-top')}><Brand/></button>
    <nav aria-label="Public navigation"><button onClick={()=>scroll('sample-investigation')}>Product</button><button onClick={()=>scroll('how-it-works')}>How it works</button><button onClick={()=>scroll('faq')}>FAQ</button><button onClick={()=>go('Live status')}>Live status</button></nav>
-   <button className="blue-button" onClick={()=>go('Incidents')}>Explore demo <Arrow/></button>
+   <button className="blue-button" onClick={()=>go('Sign in')}>Sign in <Arrow/></button>
   </header>
-  <main id="public-top"><section className="hero"><div className="hero-copy"><div className="product-label"><i/> Incident response workspace</div><h1>See the system behind the incident.</h1><p>Explore service dependencies, replay the signals and review a proposed fix before it reaches production.</p><div className="hero-actions"><button className="blue-button" onClick={()=>go('Incidents')}>Explore demo <Arrow/></button><button className="text-button" onClick={()=>scroll('sample-investigation')}>See how it works →</button></div><div className="palette" aria-label="Service color key">{services.map(s=><span key={s.name} style={{background:s.colors[0]}}/>)}</div></div>
+  <main id="public-top"><section className="hero"><div className="hero-copy"><div className="product-label"><i/> Incident response workspace</div><h1>See the system behind the incident.</h1><p>Record incident evidence, review proposed changes and track measured outcomes. Explore the sample workflow without an account.</p><div className="hero-actions"><button className="blue-button" onClick={()=>go('Sign in')}>Open workspace <Arrow/></button><button className="outline-button" onClick={()=>go('Incidents')}>Explore demo</button><button className="text-button" onClick={()=>scroll('sample-investigation')}>See how it works →</button></div><div className="palette" aria-label="Service color key">{services.map(s=><span key={s.name} style={{background:s.colors[0]}}/>)}</div></div>
    <MapPanel selected={selected} setSelected={setSelected} motion={motion} setMotion={setMotion} reduced={reduced}/>
   </section>
   <section className="journey"><div className="journey-head"><h2>From signal to verified fix</h2><span>Explore the workflow</span></div><div className="journey-list">
    {[['01','Map dependencies','Inspect the affected services and their connections.','Workspace','#67f3bd'],['02','Replay the incident','Move through deployments, metrics and agent findings.','Replay','#ffd34f'],['03','Test the fix','Compare a candidate against the incident baseline.','Fix lab','#c4a5ff']].map(([n,title,desc,dest,c])=><button key={n} onClick={()=>go(dest)}><span className="journey-num" style={{background:c}}>{n}</span><span><b>{title}</b><small>{desc}</small></span><Arrow/></button>)}
   </div></section><Walkthrough go={go}/></main>
-  <footer>IncidentPilot <span>Product concept · synthetic demo</span> <button onClick={()=>go('Operations')}>Operations access</button></footer>
+  <footer>IncidentPilot <span>Private workspaces · synthetic demo</span> <button onClick={()=>go('Operations')}>Operations access</button></footer>
  </div>;
 }
 function Icon({type}){
@@ -118,6 +119,8 @@ function Production(){
  },[]);
  const go=p=>{const target=routes[p]||'/';if(location.hash==='#'+target){setPage(p);window.scrollTo(0,0)}else location.hash=target};
  const props={go,motion,setMotion,reduced,selected,setSelected,step,setStep,phase,setPhase,pool,setPool,compared,setCompared};
+ if(page==='Sign in')return <AccountPage go={go}/>;
+ if(page==='My workspace')return <PrivateWorkspace go={go}/>;
  if(page==='Operations')return <Ops/>;
  if(page==='Live status')return <Showcase/>;
  return page==='Overview'?<div className={motion?'motion-enabled':'motion-disabled'}><PublicPage {...props}/></div>:<Console page={page} {...props}/>;
