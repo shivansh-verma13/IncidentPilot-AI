@@ -1,10 +1,11 @@
+import Ops from './Ops';
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Mark,Arrow,MapPanel,Replay,Walkthrough,services,serviceFacts,events,eventEvidence} from './color-main';
 import './production.css';
 import {api} from './api';
 
-const routes={Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
+const routes={Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
 const routeNames=Object.fromEntries(Object.entries(routes).map(([k,v])=>[v,k]));
 function current(){return routeNames[location.hash.slice(1)||'/']||'Overview'}
 function Brand(){return <span className="brand"><Mark/><b>IncidentPilot</b></span>}
@@ -21,7 +22,7 @@ function PublicPage({go,motion,setMotion,reduced,selected,setSelected}){
   <section className="journey"><div className="journey-head"><h2>From signal to verified fix</h2><span>Explore the workflow</span></div><div className="journey-list">
    {[['01','Map dependencies','Inspect the affected services and their connections.','Workspace','#67f3bd'],['02','Replay the incident','Move through deployments, metrics and agent findings.','Replay','#ffd34f'],['03','Test the fix','Compare a candidate against the incident baseline.','Fix lab','#c4a5ff']].map(([n,title,desc,dest,c])=><button key={n} onClick={()=>go(dest)}><span className="journey-num" style={{background:c}}>{n}</span><span><b>{title}</b><small>{desc}</small></span><Arrow/></button>)}
   </div></section><Walkthrough go={go}/></main>
-  <footer>IncidentPilot <span>Product concept · synthetic demo</span></footer>
+  <footer>IncidentPilot <span>Product concept · synthetic demo</span> <button onClick={()=>go('Operations')}>Operations access</button></footer>
  </div>;
 }
 function Icon({type}){
@@ -116,6 +117,7 @@ function Production(){
  },[]);
  const go=p=>{const target=routes[p]||'/';if(location.hash==='#'+target){setPage(p);window.scrollTo(0,0)}else location.hash=target};
  const props={go,motion,setMotion,reduced,selected,setSelected,step,setStep,phase,setPhase,pool,setPool,compared,setCompared};
+ if(page==='Operations')return <Ops/>;
  return page==='Overview'?<div className={motion?'motion-enabled':'motion-disabled'}><PublicPage {...props}/></div>:<Console page={page} {...props}/>;
 }
 createRoot(document.getElementById('root')).render(<Production/>);

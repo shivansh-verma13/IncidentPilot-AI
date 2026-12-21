@@ -1,3 +1,4 @@
+import {ingestSentry,opsRequest} from './ops.js';
 import {compare,simulate} from './scenarios.js';
 import {investigate} from './agent.js';
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
@@ -8,6 +9,8 @@ export default {async fetch(request,env){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  try{
+  if(url.pathname==='/api/integrations/sentry')return await ingestSentry(request,env);
+  if(url.pathname.startsWith('/api/ops/'))return await opsRequest(request,env);
   if(request.method==='POST'){
    if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return fail('Same-origin JSON required',403);
   }

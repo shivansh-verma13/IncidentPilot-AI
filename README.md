@@ -71,3 +71,7 @@ npx wrangler dev --local --port 8790 --var LOCAL_MODEL_URL:http://127.0.0.1:8099
 Open http://localhost:8790 to try local inference. The Worker accepts only loopback HTTP model endpoints when explicitly configured. Never set this variable for a public deployment. The adapter validates structured output and falls back to rules on errors. The benchmark reports actual source, validation and latency for each scenario. Its detection metrics use 15 labeled synthetic windows and do not establish real-world accuracy.
 
 Hosted inference remains disabled in the deployed configuration. Cloudflare model access and billing must be checked before enabling it. The application cap counts requests, not neurons, and does not guarantee a spending limit on paid plans. The model can choose the order of the two read-only evidence tools. The orchestrator enforces the allowlist, requires both sources and validates the proposal. Rules provide the same workflow when inference is disabled or fails. The model cannot approve or execute changes. All rollout and verification signals are synthetic.
+
+## Production operations
+
+A separate authenticated operations workspace, signed Sentry ingestion, optional Cloudflare Worker metrics, allowlisted human-approved remediation and measured verification are implemented behind configuration. See [Production operations setup](PRODUCTION-OPS.md). Real accounts and credentials must be configured before these integrations are active.
