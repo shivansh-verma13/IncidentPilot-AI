@@ -11,11 +11,14 @@ function Shell({go,children}){
  return <div className="account-shell"><header className="account-header"><button className="brand-button" onClick={()=>go('Overview')}><span className="brand"><Mark/><b>IncidentPilot</b></span></button><button className="text-button" onClick={()=>go('Overview')}>Back to home</button></header>{children}</div>;
 }
 export function AccountPage({go}){
- const [mode,setMode]=useState('login'),[name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[checking,setChecking]=useState(true);
+ const [mode,setMode]=useState('login'),[name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[checking,setChecking]=useState(true),[accessKey,setAccessKey]=useState('');
  useEffect(()=>{let active=true;call('account/session').then(r=>{if(active&&r.user)go('My workspace')}).catch(()=>{}).finally(()=>active&&setChecking(false));return()=>{active=false}},[]);
  async function submit(e){
   e.preventDefault();setError('');setBusy(true);
   try{
+   if(mode==='key'){
+    await call('account/key-login',{username:name,accessKey});setAccessKey('');go('My workspace');return;
+   }
    if(!window.PublicKeyCredential)throw Error('This browser does not support passkeys. Use a current browser with a device lock enabled.');
    const {key,options}=await call('account/'+(mode==='register'?'register':'login')+'-options',{username:name});
    const response=mode==='register'?await startRegistration({optionsJSON:options}):await startAuthentication({optionsJSON:options});
@@ -24,11 +27,12 @@ export function AccountPage({go}){
   }catch(e){setError(e.message||'Passkey request cancelled. Try again.')}finally{setBusy(false)}
  }
  return <Shell go={go}><main className="account-entry"><section className="account-intro"><h1>Incident response starts here.</h1><p>Sign in to your private workspace to record incidents, review evidence and track decisions.</p><div className="account-line"><i/><span>Evidence</span><i/><span>Review</span><i/><span>Verification</span></div></section>
- <section className="account-form"><div className="account-tabs" aria-label="Account action"><button aria-pressed={mode==='login'} onClick={()=>{setMode('login');setError('')}}>Sign in</button><button aria-pressed={mode==='register'} onClick={()=>{setMode('register');setError('')}}>Create account</button></div>
- <h2>{mode==='login'?'Sign in with a passkey':'Create your workspace'}</h2><p>{mode==='login'?'Enter your username, then verify with your passkey.':'Choose a username and register a passkey on your device.'}</p>
+ <section className="account-form"><div className="account-tabs" aria-label="Account action"><button aria-pressed={mode==='login'} onClick={()=>{setMode('login');setError('')}}>Sign in</button><button aria-pressed={mode==='register'} onClick={()=>{setMode('register');setError('')}}>Create account</button><button aria-pressed={mode==='key'} onClick={()=>{setMode('key');setError('')}}>Access key</button></div>
+ <h2>{mode==='key'?'Sign in with an access key':mode==='login'?'Sign in with a passkey':'Create your workspace'}</h2><p>{mode==='key'?'Enter the username and access key provided to you.':mode==='login'?'Enter your username, then verify with your passkey.':'Choose a username and register a passkey on your device.'}</p>
  <form onSubmit={submit}><label htmlFor="account-name">Username</label><input id="account-name" autoComplete="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,31}" value={name} onChange={e=>setName(e.target.value)}/><small>3–32 letters, numbers, hyphens or underscores.</small>
- {error&&<p className="account-error" role="alert">{error}</p>}<button className="blue-button" disabled={busy||checking}>{busy?'Waiting for passkey…':mode==='login'?'Continue with passkey':'Create with passkey'}</button></form>
- <p className="account-note">Passkeys use your device’s security verification. Keep access to your passkey provider. Account recovery is not available yet.</p>
+ {mode==='key'&&<><label htmlFor="access-key">Access key</label><input id="access-key" type="password" autoComplete="current-password" required minLength={43} maxLength={43} value={accessKey} onChange={e=>setAccessKey(e.target.value)}/></>}
+ {error&&<p className="account-error" role="alert">{error}</p>}<button className="blue-button" disabled={busy||checking}>{busy?'Signing in…':mode==='key'?'Sign in':mode==='login'?'Continue with passkey':'Create with passkey'}</button></form>
+ <p className="account-note">Passkeys use your device’s security verification. Access keys are issued by the workspace operator. Keep your key private.</p>
  </section></main></Shell>;
 }
 export function PrivateWorkspace({go}){

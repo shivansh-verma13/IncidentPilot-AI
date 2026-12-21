@@ -60,6 +60,13 @@ export async function accountRequest(req,env){
   if(!await rate(db,'auth:'+ip,100,3600000))return fail('Too many attempts. Try again later.',429);
   const raw=await req.text();if(raw.length>16384)return fail('Request too large',413);
   const body=JSON.parse(raw||'{}'), rpID=url.hostname;
+  if(path==='/api/account/key-login'){
+   const name=username(body.username), key=body.accessKey;
+   if(!validName(name)||typeof key!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(key))return fail('Invalid username or access key.',401);
+   const user=await db.prepare('SELECT u.id FROM account_access_keys k JOIN account_users u ON u.id=k.user_id WHERE k.key_hash=? AND u.username=?').bind(await hash(key),name).first();
+   if(!user)return fail('Invalid username or access key.',401);
+   return session(db,user.id);
+  }
   if(path==='/api/account/register-options'){
    const name=username(body.username);if(!validName(name))return fail('Use 3–32 letters, numbers, hyphens or underscores.');
    if(!await rate(db,'register:'+ip,12,3600000))return fail('Registration limit reached. Try again later.',429);

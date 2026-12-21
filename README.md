@@ -89,3 +89,7 @@ After confirming the plan, set `CLOUD_AI_FREE_PLAN_CONFIRMED=true` and `CLOUD_AI
 ## Private accounts
 
 Open [Sign in](https://incidentpilot-ai.incidentpilot-ai.workers.dev/#/sign-in) and choose Create account. A device passkey is required. Each account has an isolated D1 workspace. Passkey recovery and additional passkeys are not yet supported, so retain access to the registered passkey provider. Private evidence stays in D1 and is reviewed with deterministic rules. Approval records a decision and never changes production. Use `node scripts/account-check.js http://localhost:8791` against a local Wrangler server to exercise registration, sign-in, isolation and the review workflow with a virtual authenticator.
+
+## Operator-issued access keys
+
+The Access key tab on the sign-in page accepts operator-issued, cryptographically random 256-bit keys. Only SHA-256 hashes of these keys are stored in D1. Access keys provide access to the associated private workspace. Store them securely and rotate them if exposed. Public registration continues to use passkeys.
