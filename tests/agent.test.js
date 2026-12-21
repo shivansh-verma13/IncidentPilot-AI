@@ -56,3 +56,21 @@ test('unsafe local proposals fall back to rules',async t=>{
  const env=model(t,async({messages})=>messages[0].content.startsWith('Plan')?{order:'events_first'}:{candidate:999,reason:'Unsafe'});
  const r=await investigate(env,scenarios[0]);assert.equal(r.proposal.source,'rules');assert.equal(r.proposal.candidate,40);
 });
+
+test('cloud inference requires verified free plan and validates model output',async()=>{
+ let calls=0,requests=0;
+ const DB={prepare:()=>({bind:()=>({first:async()=>++requests<=4?{requests}:null})})};
+ const AI={run:async(model,{messages})=>{
+  calls++;assert.equal(model,'@cf/qwen/qwen3.8-27b');
+  return {response:messages.some(m=>m.content.startsWith('Plan'))?{order:'metrics_first'}:{candidate:40,reason:'Restore pool'}};
+ }};
+ for(const env of [{AI},{AI,CLOUD_AI_ENABLED:'true'},{AI,CLOUD_AI_FREE_PLAN_CONFIRMED:'true'}]){
+  assert.equal((await investigate(env,scenarios[0])).proposal.source,'rules');
+ }
+ assert.equal(calls,0);
+ const env={AI,DB,CLOUD_AI_ENABLED:'true',CLOUD_AI_FREE_PLAN_CONFIRMED:'true'};
+ const r=await investigate(env,scenarios[0]);assert.equal(r.proposal.source,'cloudflare-qwen');
+ assert.equal(r.trace[0].tool,'read_metrics');assert.equal(calls,2);
+ await investigate(env,scenarios[0]);assert.equal(calls,4);
+ const exhausted=await investigate(env,scenarios[0]);assert.equal(exhausted.proposal.source,'rules');assert.equal(calls,4);
+});

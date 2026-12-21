@@ -75,3 +75,13 @@ Hosted inference is unavailable in this deployment. The local model can choose t
 ## Production operations
 
 A separate authenticated operations workspace, signed Sentry ingestion, optional Cloudflare Worker metrics, allowlisted human-approved remediation and measured verification are implemented behind configuration. See [Production operations setup](PRODUCTION-OPS.md). Real accounts and credentials must be configured before these integrations are active.
+
+## Cloud AI activation
+
+The Worker includes a Workers AI binding and a Qwen adapter. Cloud inference is disabled by default. The public demo uses synthetic evidence and falls back to rules if inference fails. Production recommendations require a separate opt-in and send only counts and allowed action keys.
+
+Before enabling, confirm the Cloudflare account uses Workers Free and that no paid AI Gateway billing is configured. Cloudflare provides 10,000 free neurons per day on Free, while Paid can bill overages. The four-request daily application limit is not a monetary cap.
+
+After confirming the plan, set `CLOUD_AI_FREE_PLAN_CONFIRMED=true` and `CLOUD_AI_ENABLED=true` in the Worker configuration. Enable `CLOUD_OPS_AI_ENABLED` only after reviewing production data handling. Deploy, run a controlled investigation and check its reported source. No inference calls are made while the flags are false.
+
+[Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)

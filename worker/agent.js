@@ -1,3 +1,4 @@
+import {completeCloud} from './cloud-ai.js';
 import {compare,rollingAnomalies} from './scenarios.js';
 
 const proposalSchema={type:'object',properties:{candidate:{type:'integer'},reason:{type:'string'}},required:['candidate','reason'],additionalProperties:false};
@@ -23,8 +24,13 @@ export async function completeLocal(env,messages,schema){
  return null;
 }
 
+async function completeModel(env,messages,schema){
+ if(env.LOCAL_MODEL_URL)return completeLocal(env,messages,schema);
+ return completeCloud(env,messages,schema);
+}
+
 export async function suggest(env,scenario,events,signals){
- return completeLocal(env,[
+ return completeModel(env,[
   {role:'system',content:'Return only JSON with candidate (integer) and reason (string). Copy the restoration value explicitly stated in the final event. Do not use the current baseline. Never execute changes.'},
   {role:'user',content:JSON.stringify({parameter:scenario.parameter,restorationRecord:events.at(-1)})}
  ],proposalSchema);
@@ -40,7 +46,7 @@ export async function investigate(env,scenario){
  };
  let order=['read_events','read_metrics'],fallbackReason=null;
  try{
-  const plan=await completeLocal(env,[
+  const plan=await completeModel(env,[
    {role:'system',content:'Plan the incident investigation. Return JSON with order set to events_first or metrics_first. Both events and metrics will be read before proposing a fix.'},
    {role:'user',content:JSON.stringify({incident:scenario.title,service:scenario.service,parameter:scenario.parameter})}
   ],planSchema);

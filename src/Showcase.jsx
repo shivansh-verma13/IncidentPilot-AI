@@ -19,7 +19,7 @@ export default function Showcase(){
    <section aria-labelledby="runtime-heading"><h2 id="runtime-heading">Runtime checks</h2>
     <dl><div><dt>Worker request</dt><dd><i className="live-ok"/>Responded</dd></div>
      <div><dt>D1 database query</dt><dd><i className={data.worker.database?'live-ok':'live-warn'}/>{data.worker.database?'Responded':'Unavailable'}</dd></div></dl>
-    <small>Checked {date(data.checkedAt)} · This checks this application’s request path.</small>
+    <p>Cloud AI · {data.ai?.configured?'Configured':'Disabled pending free-plan confirmation'}</p><small>Checked {date(data.checkedAt)} · This checks this application’s request path.</small>
    </section>
    <section aria-labelledby="ci-heading"><h2 id="ci-heading">GitHub Actions</h2>
     {run?<><p><i className={run.conclusion==='success'?'live-ok':'live-warn'}/> {run.name} · {run.status==='completed'?run.conclusion||'Unknown result':run.status}</p>

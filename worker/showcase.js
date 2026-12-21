@@ -1,3 +1,4 @@
+import {cloudEnabled} from './cloud-ai.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 const repo='shivansh-verma13/IncidentPilot-AI';
 const issuer='https://token.actions.githubusercontent.com';
@@ -47,5 +48,5 @@ export async function showcase(env){
   const row=await env.DB.prepare("SELECT payload FROM showcase_cache WHERE key='github'").first();
   if(row?.payload)cached=JSON.parse(row.payload);
  }catch{}
- return {repository:'https://github.com/'+repo,worker:{reachable:true,database},checkedAt:Date.now(),github:cached,refreshMinutes:60};
+ return {repository:'https://github.com/'+repo,worker:{reachable:true,database},checkedAt:Date.now(),ai:{configured:cloudEnabled(env)},github:cached,refreshMinutes:60};
 }

@@ -1,3 +1,4 @@
+import {completeCloud,cloudEnabled} from './cloud-ai.js';
 import {completeLocal} from './agent.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 
@@ -125,15 +126,16 @@ export async function investigateLive(env,incident){
  let recommendation=null,source='rules',fallbackReason=null;
  if(!recent.capped&&!previous.capped&&recent.count>previous.count&&eligible.length){
   recommendation=eligible.length===1?eligible[0].key:null;
-  if(env.LOCAL_MODEL_URL){
+  if(env.LOCAL_MODEL_URL||(env.CLOUD_OPS_AI_ENABLED==='true'&&cloudEnabled(env))){
    try{
-    const {result}=await completeLocal(env,[
+    const complete=env.LOCAL_MODEL_URL?completeLocal:completeCloud;
+    const {result,source:modelSource}=await complete(env,[
      {role:'system',content:'Select one allowed action key or null. Counts alone cannot establish cause. Never execute actions.'},
      {role:'user',content:JSON.stringify({recentCount:recent.count,previousCount:previous.count,allowedKeys:eligible.map(a=>a.key)})}
     ],{type:'object',properties:{action:{type:['string','null'],enum:[...eligible.map(a=>a.key),null]}},required:['action'],additionalProperties:false});
-    if(result?.action===null||eligible.some(a=>a.key===result?.action)){recommendation=result.action;source='local-model';}
+    if(result?.action===null||eligible.some(a=>a.key===result?.action)){recommendation=result.action;source=modelSource;}
     else throw Error('Invalid suggestion');
-   }catch{fallbackReason='Local model unavailable or suggestion invalid';}
+   }catch{fallbackReason='Model unavailable or suggestion invalid';}
   } }
  return {incident,window:recent,previous,worker,actions:actions(env,incident.project_id),recommendation,source,fallbackReason,
   trace:incident.id.startsWith('cf_')?['read_worker_recent','read_worker_baseline','evaluate_allowlisted_actions']:['read_sentry_recent','read_sentry_baseline','evaluate_allowlisted_actions'],
