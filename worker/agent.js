@@ -55,7 +55,7 @@ export async function investigate(env,scenario){
    if(!['events_first','metrics_first'].includes(choice))throw Error('Invalid tool plan');
    order=choice==='metrics_first'?['read_metrics','read_events']:['read_events','read_metrics'];
   }
- }catch(error){fallbackReason='Model plan unavailable or invalid';}
+ }catch(error){fallbackReason=/^Cloud (inference|model)/.test(error.message)?error.message:'Model plan unavailable or invalid';}
  let events=[],signals=[];
  for(const tool of order){
   if(tool==='read_events')events=invoke(tool,()=>scenario.events.slice(0,4).map(([time,title,detail],i)=>({id:'event-'+i,time,title,detail})));

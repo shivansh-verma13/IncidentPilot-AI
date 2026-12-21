@@ -3,9 +3,10 @@ import './showcase.css';
 
 const date=v=>v?new Date(v).toLocaleString():'Unknown';
 export default function Showcase(){
- const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [signals,setSignals]=useState(null),[data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const load=async()=>{setBusy(true);setError('');try{
   const r=await fetch('/api/showcase');if(!r.ok)throw Error();setData(await r.json());
+  try{const m=await fetch('/api/monitor');if(m.ok)setSignals(await m.json());}catch{}
  }catch{setError('Live status could not be retrieved. Try again shortly.')}finally{setBusy(false)}};
  useEffect(()=>{load()},[]);
  const gh=data?.github,run=gh?.workflow;
@@ -19,7 +20,12 @@ export default function Showcase(){
    <section aria-labelledby="runtime-heading"><h2 id="runtime-heading">Runtime checks</h2>
     <dl><div><dt>Worker request</dt><dd><i className="live-ok"/>Responded</dd></div>
      <div><dt>D1 database query</dt><dd><i className={data.worker.database?'live-ok':'live-warn'}/>{data.worker.database?'Responded':'Unavailable'}</dd></div></dl>
-    <p>Cloud AI · {data.ai?.configured?'Configured':'Disabled pending free-plan confirmation'}</p><small>Checked {date(data.checkedAt)} · This checks this application’s request path.</small>
+    <p>Cloud AI · {data.ai?.configured?'Configured':'Disabled or unavailable'}</p><small>Checked {date(data.checkedAt)} · This checks this application’s request path.</small>
+   </section>
+   <section aria-labelledby="signals-heading"><h2 id="signals-heading">Measured API signals</h2>
+    {signals?<><p>{signals.signal==='insufficient'?'Insufficient samples':signals.signal==='elevated'?'Elevated sampled errors':'Within sampled threshold'}</p>
+     <p>Last five minutes · {signals.recent.requests} sampled requests · {signals.recent.errors} server errors</p>
+     <small>One in eight API responses is sampled. Counts are samples, not total traffic. Low traffic is inconclusive.</small></>:<p>Signal data unavailable.</p>}
    </section>
    <section aria-labelledby="ci-heading"><h2 id="ci-heading">GitHub Actions</h2>
     {run?<><p><i className={run.conclusion==='success'?'live-ok':'live-warn'}/> {run.name} · {run.status==='completed'?run.conclusion||'Unknown result':run.status}</p>

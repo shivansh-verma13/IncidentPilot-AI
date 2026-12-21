@@ -6,9 +6,9 @@ Live Cloudflare deployment: https://incidentpilot-ai.incidentpilot-ai.workers.de
 
 ## Architecture
 
-The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. The public demo uses deterministic suggestions. The separate operations workspace supports optional production integrations.
+The React interface calls a Cloudflare Worker. The Worker reads incidents and stores scoped comparison, approval, simulation and regression records in D1. The deterministic simulator runs inside the Worker. The public demo uses Cloudflare Qwen for bounded, validated suggestions with a deterministic fallback. The separate operations workspace supports optional production integrations.
 
-The Worker includes a disabled-by-default hosted AI binding. Local Qwen inference is available for self-hosted development, with a rules fallback. No paid inference is configured.
+The deployed Worker uses the Cloudflare Workers AI binding on Workers Free. Local Qwen inference remains available for self-hosted development, with a rules fallback. No paid provider is configured.
 
 ## Local development
 
@@ -70,25 +70,27 @@ npx wrangler dev --local --port 8790 --var LOCAL_MODEL_URL:http://127.0.0.1:8099
 
 Open http://localhost:8790 to try local inference. The Worker accepts only loopback HTTP model endpoints when explicitly configured. Never set this variable for a public deployment. The adapter validates structured output and falls back to rules on errors. The benchmark reports actual source, validation and latency for each scenario. Its detection metrics use 15 labeled synthetic windows and do not establish real-world accuracy.
 
-Hosted inference is disabled by default pending confirmation of the free plan. The local model can choose the order of the two read-only evidence tools. The orchestrator validates proposals and uses rules when no local model is configured. The public demo uses synthetic rollout and verification signals.
+Hosted inference is enabled on the deployed Worker under the confirmed Workers Free configuration. The local model can choose the order of the two read-only evidence tools. The orchestrator validates proposals and uses rules when no local model is configured. The public demo uses synthetic rollout and verification signals.
 
 ## Production operations
 
 A separate authenticated operations workspace, signed Sentry ingestion, optional Cloudflare Worker metrics, allowlisted human-approved remediation and measured verification are implemented behind configuration. See [Production operations setup](PRODUCTION-OPS.md). Real accounts and credentials must be configured before these integrations are active.
 
-## Cloud AI activation
+## Cloud AI and measured signals
 
-The Worker includes a Workers AI binding and a Qwen adapter. Cloud inference is disabled by default. The public demo uses synthetic evidence and falls back to rules if inference fails. Production recommendations require a separate opt-in and send only counts and allowed action keys.
+The deployed Worker calls Cloudflare Qwen through its Workers AI binding. Synthetic investigations are cached for 24 hours. Private evidence is sent to Workers AI only when the signed-in user explicitly selects cloud review. Model output is treated as a suggestion and validated or replaced with rules.
 
-Before enabling, confirm the Cloudflare account uses Workers Free and that no paid AI Gateway billing is configured. Cloudflare provides 10,000 free neurons per day on Free, while Paid can bill overages. The four-request daily application limit is not a monetary cap.
+The application limits inference to 12 calls per UTC day across all users. This is a request limit, not a billing cap. Cloudflare Workers Free provides 10,000 free neurons per day and rejects further inference when exhausted. Do not upgrade to Paid or configure paid AI Gateway billing. Reconfirm the plan if account settings change.
 
-After confirming the plan, set `CLOUD_AI_FREE_PLAN_CONFIRMED=true` and `CLOUD_AI_ENABLED=true` in the Worker configuration. Enable `CLOUD_OPS_AI_ENABLED` only after reviewing production data handling. Deploy, run a controlled investigation and check its reported source. No inference calls are made while the flags are false.
+IncidentPilot samples one in eight API responses without recording request bodies or identifiers. The live status page displays five-minute sample counts and server errors. Low traffic is inconclusive. An authenticated user can record an elevated sampled signal as an incident. Sampling cannot establish a root cause or prove recovery.
+
+The separate production operations integration remains gated. Configure authorized monitoring and a deployment service before using real remediation. See [Production operations setup](PRODUCTION-OPS.md).
 
 [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
 ## Private accounts
 
-Open [Sign in](https://incidentpilot-ai.incidentpilot-ai.workers.dev/#/sign-in) and choose Create account. A device passkey is required. Each account has an isolated D1 workspace. Passkey recovery and additional passkeys are not yet supported, so retain access to the registered passkey provider. Private evidence stays in D1 and is reviewed with deterministic rules. Approval records a decision and never changes production. Use `node scripts/account-check.js http://localhost:8791` against a local Wrangler server to exercise registration, sign-in, isolation and the review workflow with a virtual authenticator.
+Open [Sign in](https://incidentpilot-ai.incidentpilot-ai.workers.dev/#/sign-in) and choose Create account. Public registration uses a device passkey. Operator-issued access keys can also be used to sign in. Each account has an isolated D1 workspace. Passkey recovery and additional passkeys are not yet supported, so retain access to the registered passkey provider. Private evidence stays in D1 unless the user explicitly requests cloud review. Approval records a decision and never changes production. Use `node scripts/account-check.js http://localhost:8791` against a local Wrangler server to exercise registration, sign-in, isolation and the review workflow with a virtual authenticator.
 
 ## Operator-issued access keys
 

@@ -28,3 +28,5 @@
 .private-detail{overflow-wrap:anywhere}.review-block{border-top:1px solid #d5d2c8;margin-top:20px;padding-top:10px}.preserve-text{white-space:pre-wrap}.account-loading{padding:40px}
 @media(max-width:760px){.account-entry,.private-layout{grid-template-columns:1fr}.account-entry{gap:24px;padding:30px 20px}.account-intro h1{font-size:40px}.account-line{margin-top:14px}.account-header{padding:14px 20px}.private-workspace{padding:24px 16px}}
 @media(prefers-reduced-motion:reduce){.account-shell *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.account-shell .ai-consent{display:flex;align-items:flex-start;gap:10px;margin:18px 0;font-size:14px;line-height:1.5}
+.account-shell .ai-consent input{width:auto;margin-top:4px}

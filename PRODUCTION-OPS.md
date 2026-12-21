@@ -34,7 +34,7 @@ After five minutes, an operator can request measured verification. Audit records
 
 ## AI and cost
 
-The deployed Worker has no Workers AI binding and cannot call hosted AI. Recommendations use rules. For local development only, a loopback model can be configured with `LOCAL_MODEL_URL` as described in the README. Local inference requires your own hardware. No paid AI provider is required.
+The Worker uses a direct Workers AI binding for synthetic investigations and explicitly opted-in private workspace reviews. The application caps calls at 12 per UTC day. The separate operations workspace remains on rules unless CLOUD_OPS_AI_ENABLED is explicitly enabled after reviewing its data handling. Local inference remains available for development through LOCAL_MODEL_URL.
 
 Cloudflare Free quotas can interrupt service. A paid account can still incur its existing subscription or usage charges. Confirm the account is on Free and leave paid upgrades, trials and overages disabled.
 

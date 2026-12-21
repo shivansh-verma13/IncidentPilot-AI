@@ -36,23 +36,29 @@ export function AccountPage({go}){
  </section></main></Shell>;
 }
 export function PrivateWorkspace({go}){
- const [user,setUser]=useState(null),[items,setItems]=useState([]),[selected,setSelected]=useState(''),[creating,setCreating]=useState(false),[review,setReview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[proposal,setProposal]=useState(''),[verification,setVerification]=useState('');
+ const [user,setUser]=useState(null),[items,setItems]=useState([]),[selected,setSelected]=useState(''),[creating,setCreating]=useState(false),[signals,setSignals]=useState(null),[useCloudAI,setUseCloudAI]=useState(false),[review,setReview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[proposal,setProposal]=useState(''),[verification,setVerification]=useState('');
  async function refresh(){const r=await call('workspace/incidents');setItems(r.incidents)}
- useEffect(()=>{let active=true;(async()=>{try{const r=await call('account/session');if(!active)return;if(!r.user){go('Sign in');return}setUser(r.user);await refresh();}catch(e){if(active)setError(e.message)}finally{if(active)setLoaded(true)}})();return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;(async()=>{try{const r=await call('account/session');if(!active)return;if(!r.user){go('Sign in');return}setUser(r.user);await refresh();call('monitor').then(setSignals).catch(()=>{});}catch(e){if(active)setError(e.message)}finally{if(active)setLoaded(true)}})();return()=>{active=false}},[]);
  const incident=items.find(i=>i.id===selected);
  async function perform(fn){setError('');setBusy(true);try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
- async function create(e){e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));await perform(async()=>{const r=await call('workspace/incidents',data);await refresh();setSelected(r.id);setCreating(false);setReview(null)})}
- async function action(path,extra={}){await perform(async()=>{const r=await call('workspace/'+path,{id:selected,...extra});if(path==='investigate')setReview(r);else{await refresh();if(path==='propose')setProposal('');if(path==='verify')setVerification('')}})}
+ async function create(e){e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));await perform(async()=>{const r=await call('workspace/incidents',data);await refresh();setSelected(r.id);setCreating(false);setReview(null);setUseCloudAI(false)})}
+ async function action(path,extra={}){await perform(async()=>{const r=await call('workspace/'+path,{id:selected,...extra});if(path==='investigate'){setReview(r);setUseCloudAI(false);}else{await refresh();if(path==='propose')setProposal('');if(path==='verify')setVerification('')}})}
  async function logout(){await perform(async()=>{await call('account/logout',{});go('Sign in')})}
  if(!loaded||!user)return <Shell go={go}><main className="account-loading" role="status">{error||'Loading workspace…'}</main></Shell>;
  return <Shell go={go}><main className="private-workspace"><div className="private-heading"><div><h1>My workspace</h1><p>Private incident records for {user.username}</p></div><button className="outline-button" onClick={logout} disabled={busy}>Sign out</button></div>
  {error&&<p className="account-error" role="alert">{error}</p>}
+ {signals&&<section className="review-block"><h2>IncidentPilot API monitoring</h2>
+  <p>Last five minutes · {signals.recent.requests} sampled responses · {signals.recent.errors} server errors · {signals.signal}</p>
+  <small>One in eight responses is sampled. Low traffic is inconclusive.</small>
+  {signals.signal==='elevated'&&<button className="outline-button" disabled={busy} onClick={()=>perform(async()=>{const r=await call('workspace/from-signal',{});await refresh();setSelected(r.id);setCreating(false);setReview(null);setUseCloudAI(false)})}>Record signal as incident</button>}
+ </section>}
  <div className="private-layout"><aside className="private-list"><div className="private-list-head"><h2>Incidents</h2><button className="blue-button" onClick={()=>{setCreating(true);setSelected('');setReview(null)}}>New incident</button></div>
- {items.length===0&&<p>No incidents recorded yet.</p>}{items.map(i=><button key={i.id} className="incident-pick" aria-current={i.id===selected?'true':undefined} onClick={()=>{setSelected(i.id);setCreating(false);setReview(null);setProposal('');setVerification('')}}><b>{i.title}</b><small>{i.service} · {i.stage}</small></button>)}</aside>
+ {items.length===0&&<p>No incidents recorded yet.</p>}{items.map(i=><button key={i.id} className="incident-pick" aria-current={i.id===selected?'true':undefined} onClick={()=>{setSelected(i.id);setCreating(false);setReview(null);setUseCloudAI(false);setProposal('');setVerification('')}}><b>{i.title}</b><small>{i.service} · {i.stage}</small></button>)}</aside>
  <section className="private-detail">
  {creating?<><h2>Record an incident</h2><p>Add the signals you observed. Avoid including secrets or personal data.</p><form onSubmit={create}><label>Incident title<input name="title" required maxLength={120}/></label><label>Affected service<input name="service" required maxLength={80}/></label><label>Observed evidence<textarea name="evidence" required maxLength={2000} rows={5}/></label><div className="private-actions"><button className="blue-button" disabled={busy}>Save incident</button><button type="button" className="outline-button" onClick={()=>setCreating(false)}>Cancel</button></div></form></>:incident?<>
  <small>{incident.service} · {incident.stage}</small><h2>{incident.title}</h2><h3>Observed evidence</h3><p className="preserve-text">{incident.evidence}</p>
- <button className="outline-button" disabled={busy} onClick={()=>action('investigate')}>Review evidence</button>
+ <label className="ai-consent"><input type="checkbox" checked={useCloudAI} onChange={e=>setUseCloudAI(e.target.checked)}/> Send this incident’s evidence to Cloudflare Workers AI for suggested steps</label>
+ <button className="outline-button" disabled={busy} onClick={()=>action('investigate',{useCloudAI})}>Review evidence</button>
  {review&&<section className="review-block"><h3>Investigation steps</h3><p>{review.source}</p><ol>{review.steps.map(s=><li key={s}>{s}</li>)}</ol></section>}
  {['open','proposed'].includes(incident.stage)&&<form onSubmit={e=>{e.preventDefault();action('propose',{proposal})}}><label>Proposed change<textarea required maxLength={1000} value={proposal} onChange={e=>setProposal(e.target.value)}/></label><button className="blue-button" disabled={busy}>Save proposal</button></form>}
  {incident.proposal&&<div className="review-block"><h3>Current proposal</h3><p className="preserve-text">{incident.proposal}</p>{incident.stage==='proposed'&&<button className="blue-button" disabled={busy} onClick={()=>action('approve',{confirm:true,proposal:incident.proposal})}>Approve this proposal</button>}</div>}

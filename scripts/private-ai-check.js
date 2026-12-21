@@ -1,0 +1,32 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const base=process.env.CHECK_ORIGIN||'http://localhost:8791';
+const username=process.env.CHECK_USERNAME,accessKey=process.env.CHECK_ACCESS_KEY;
+if(!username||!accessKey)throw Error('Set CHECK_USERNAME and CHECK_ACCESS_KEY for a disposable test account.');
+const browser=await chromium.launch();
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/#/sign-in');
+ await page.getByRole('button',{name:'Access key',exact:true}).click();
+ await page.getByLabel('Username').fill(username);
+ await page.getByLabel('Access key',{exact:true}).fill(accessKey);
+ await page.getByRole('button',{name:'Sign in',exact:true}).last().click();
+ await page.getByRole('heading',{name:'My workspace'}).waitFor();
+ await page.getByRole('heading',{name:'IncidentPilot API monitoring'}).waitFor();
+ await page.getByRole('button',{name:'New incident'}).click();
+ await page.getByLabel('Incident title').fill('QA latency regression');
+ await page.getByLabel('Affected service').fill('checkout-qa');
+ await page.getByLabel('Observed evidence').fill('Latency increased after deployment. Error rate rose from 1% to 12%.');
+ await page.getByRole('button',{name:'Save incident'}).click();
+ await page.getByRole('heading',{name:'QA latency regression'}).waitFor();
+ await page.getByLabel(/Send this incident/).check();
+ await page.getByRole('button',{name:'Review evidence'}).click();
+ await page.getByText(/Cloudflare Qwen/).waitFor({timeout:120000});
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);
+ await page.getByRole('button',{name:'Sign out'}).click();
+ await page.getByRole('heading',{name:'Sign in with a passkey'}).waitFor();
+ console.log('Private cloud review, monitoring, key login and mobile layout passed.');
+}finally{await browser.close()}

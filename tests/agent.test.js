@@ -62,7 +62,7 @@ test('cloud inference requires verified free plan and validates model output',as
  const DB={prepare:()=>({bind:()=>({first:async()=>++requests<=4?{requests}:null})})};
  const AI={run:async(model,{messages})=>{
   calls++;assert.equal(model,'@cf/qwen/qwen3.8-27b');
-  return {response:messages.some(m=>m.content.startsWith('Plan'))?{order:'metrics_first'}:{candidate:40,reason:'Restore pool'}};
+  return {response:messages.some(m=>m.content.includes('Plan the incident investigation'))?{order:'metrics_first'}:{candidate:40,reason:'Restore pool'}};
  }};
  for(const env of [{AI},{AI,CLOUD_AI_ENABLED:'true'},{AI,CLOUD_AI_FREE_PLAN_CONFIRMED:'true'}]){
   assert.equal((await investigate(env,scenarios[0])).proposal.source,'rules');

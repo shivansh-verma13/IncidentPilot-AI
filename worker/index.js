@@ -2,17 +2,19 @@ import {accountRequest} from './accounts.js';
 import {showcase,reportStatus} from './showcase.js';
 import {ingestSentry,opsRequest} from './ops.js';
 import {compare,simulate} from './scenarios.js';
-import {investigate} from './agent.js';
+import {cachedInvestigation} from './ai-cache.js';
+import {shouldSample,recordSignal,readSignals} from './signals.js';
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 const fail=(message,status=400)=>json({error:message},status);
 const token=()=>crypto.randomUUID();
 const cookie=request=>(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('ip_demo='))?.slice(8);
-export default {async fetch(request,env){
+async function handle(request,env){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  try{
   if(url.pathname.startsWith('/api/account/')||url.pathname.startsWith('/api/workspace/'))return await accountRequest(request,env);
   if(url.pathname==='/api/integrations/github-status')return await reportStatus(request,env);
+  if(url.pathname==='/api/monitor'&&request.method==='GET')return json(await readSignals(env.DB));
   if(url.pathname==='/api/showcase'&&request.method==='GET')return json(await showcase(env));
   if(url.pathname==='/api/integrations/sentry')return await ingestSentry(request,env);
   if(url.pathname.startsWith('/api/ops/'))return await opsRequest(request,env);
@@ -43,7 +45,7 @@ export default {async fetch(request,env){
   const s=JSON.parse(row.data);
   const action=url.pathname.slice(5);
   if(action==='investigate'){
-   return json(await investigate(env,s));
+   return json(await cachedInvestigation(env,s));
   }
   if(action==='compare'){
    const result=compare(s,input.candidate);
@@ -82,4 +84,12 @@ export default {async fetch(request,env){
   }
   return fail('Unknown endpoint',404);
  }catch{return fail('Request could not be completed',400);}
+}
+
+export default {async fetch(request,env,ctx){
+ const path=new URL(request.url).pathname;
+ let response;
+ try{response=await handle(request,env);}catch{response=json({error:'Service unavailable'},503);}
+ if(ctx&&shouldSample(path))ctx.waitUntil(recordSignal(env.DB,response.status).catch(()=>{}));
+ return response;
 }};
