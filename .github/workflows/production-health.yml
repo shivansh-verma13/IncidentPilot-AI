@@ -1,0 +1,38 @@
+name: Production health
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'shivansh-verma13/IncidentPilot-AI' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check public health and private boundary
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const get = path => fetch('https://incidentpilot-ai.incidentpilot-ai.workers.dev/api/' + path,
+            {redirect:'manual',signal:AbortSignal.timeout(12000)});
+          const health = await get('showcase');
+          assert.equal(health.status,200);
+          const {worker} = await health.json();
+          assert.ok(worker?.reachable && worker?.database,'Worker or D1 unavailable');
+          console.log('Worker and D1 responded');
+          const login = await get('ops/login');
+          const location = new URL(login.headers.get('location') || '/',login.url);
+          const challenge = [302,303,307].includes(login.status) && location.protocol === 'https:' &&
+            location.hostname.endsWith('.cloudflareaccess.com') && location.pathname.startsWith('/cdn-cgi/access/login/');
+          assert.ok([401,403].includes(login.status) || challenge,'Unexpected anonymous ops response');
+          console.log(challenge ? 'Access challenge received' : 'Anonymous login denied');
+          const monitor = await get('monitor');
+          assert.equal(monitor.status,200);
+          const {signal,checkedAt} = await monitor.json();
+          assert.ok(Number.isFinite(checkedAt) && Math.abs(Date.now()-checkedAt)<120000,'Stale telemetry');
+          assert.ok(['within-threshold','insufficient','elevated'].includes(signal),'Unknown signal');
+          console.log('Sampled API signal:',signal);
+          assert.notEqual(signal,'elevated','Elevated sampled API errors');
+          JS
