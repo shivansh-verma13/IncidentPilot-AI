@@ -38,6 +38,8 @@ jobs:
             location.hostname.endsWith('.cloudflareaccess.com') && location.pathname.startsWith('/cdn-cgi/access/login/');
           assert.ok([401,403].includes(login.status) || challenge,'Unexpected anonymous ops response');
           console.log(challenge ? 'Access challenge received' : 'Anonymous login denied');
+          const repair = await get('repair-health');
+          assert.ok(repair.ok && (await repair.json()).ok,'Repair assets or current API unavailable');
           const baseline = await get('recovery-health');
           assert.ok(baseline.ok && (await baseline.json()).ok,'Recovery release unavailable');
           for(const path of ['analytics','releases','self-ops/status']){

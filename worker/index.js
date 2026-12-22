@@ -98,17 +98,26 @@ async function currentApp(request,env,ctx){
 }
 import {routeRelease} from './releases.js';
 import {analytics,countResponse} from './analytics.js';
+import {probeRelease} from './probe.js';
+import {repairRelease} from './auto-repair.js';
 import {checkRelease} from './auto-rollback.js';
 
 export default {
  async scheduled(event,env,ctx){
   if(Date.now()-event.scheduledTime>=60000)return;
-  const result=await checkRelease(env,request=>currentApp(request,env),event.scheduledTime);
+  const raw=request=>currentApp(request,env);
+  let result=await checkRelease(env,raw,event.scheduledTime);
+  if(result.outcome==='inactive')result=await repairRelease(env,raw,event.scheduledTime);
   console.log('Release check',result.outcome);
  },
  async fetch(request,env,ctx){
  const start=Date.now(),url=new URL(request.url),path=url.pathname;
  async function current(){
+  if(path==='/api/repair-health'&&request.method==='GET'){
+   const result=await probeRelease(req=>new URL(req.url).pathname==='/api/showcase'
+    ? currentApp(req,env) : env.REPAIR_ASSETS.fetch(req),url.origin);
+   return json({ok:result==='healthy'},result==='healthy'?200:503);
+  }
   if(path==='/api/analytics')return analytics(request,env);
   if(path==='/recovery'){
    url.pathname='/';

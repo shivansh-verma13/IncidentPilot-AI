@@ -12,9 +12,17 @@ GET /api/recovery-health checks the private homepage and Worker/D1 status withou
 
 A Cloudflare cron runs every minute while the current release is selected. It independently requests the homepage, its JavaScript entry and /api/showcase on both releases. Three consecutive failed current checks with a healthy baseline trigger an immediate repeat of both probes. If confirmed, the controller atomically appends one system:health-check entry to release_history and routes new traffic to the baseline. No approval is needed. Healthy checks, an unhealthy backup or a skipped minute break the streak. Replayed minutes and obsolete revisions cannot switch traffic. A manual return to current starts a new observation period.
 
-This detects missing or unavailable application resources and failed Worker/database health checks. It cannot detect every browser bug or business logic error. A shared outage, unavailable scheduler, broken controller or exhausted quota can prevent recovery. There is no automatic switch back. Check release_probe_state for the last UTC minute (Unix minutes), revision, current_ok, baseline_ok and failures. The scheduled handler stops probing when baseline is active. The independent GitHub workflow continues checking the public service.
+This detects missing or unavailable application resources and failed Worker/database health checks. It cannot detect every browser bug or business logic error. A shared outage, unavailable scheduler, broken controller or exhausted quota can prevent recovery. Automatic return is restricted to the verified paths below. Check release_probe_state for the last UTC minute (Unix minutes), revision, current_ok, baseline_ok and failures. Manual selection of baseline suspends automatic return. The independent GitHub workflow continues checking the public service.
 
 Run node scripts/rollback-drill.js to exercise the release decision in isolation. Never inject failures into production.
+
+### Automatic diagnosis and repair
+
+After a system rollback, the scheduled handler checks the inactive application and the serving baseline once a minute. Release history records the confirmed failing component. The release_repair_state row for each rollback revision records the latest diagnosis, candidate mode, attempts and successful checks. A failed health response or database check blocks return. The probes verify HTML, the entry script response and Worker/D1 status. They do not execute browser logic.
+
+For an unavailable HTML page or entry script, the controller tests the current API with a separate, private static copy of the release. GET /api/repair-health checks this combination. If the original service has recovered, it tests that instead. Five consecutive successful minutes in the same mode and an immediate repeat must pass with a healthy baseline. An atomic release_history entry then selects current traffic via system:asset-repair or system:recovered. Owner decisions take precedence. A new rollback within 24 hours of an automatic return holds the backup until the cooldown expires.
+
+This is a routing repair. It neither edits source nor publishes a new Worker version at runtime. Keep incidentpilot-assets-7cb12da private and frozen. For a new frontend build, publish the same dist directory with a new service name using a versioned copy of wrangler.repair.jsonc, then update REPAIR_ASSETS in the controller configuration. Never point the binding at an unrelated build.
 
 ## Application analytics
 
