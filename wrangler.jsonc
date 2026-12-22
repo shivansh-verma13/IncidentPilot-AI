@@ -17,6 +17,6 @@
 
 
   "ai": { "binding": "AI" },
-  "vars": { "CLOUD_AI_ENABLED": "true", "CLOUD_AI_FREE_PLAN_CONFIRMED": "true", "CLOUD_OPS_AI_ENABLED": "false" },
+  "vars": { "CLOUD_AI_ENABLED": "true", "CLOUD_AI_FREE_PLAN_CONFIRMED": "true", "CLOUD_OPS_AI_ENABLED": "false", "SELF_OPS_ENABLED": "true" },
   "observability": { "enabled": true }
 }

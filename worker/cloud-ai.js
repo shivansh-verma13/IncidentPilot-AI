@@ -1,7 +1,12 @@
 import {normalizeCloudResponse} from './cloud-response.js';
 export const cloudEnabled=env=>env.CLOUD_AI_ENABLED==='true'&&env.CLOUD_AI_FREE_PLAN_CONFIRMED==='true'&&!!env.AI;
+export async function cloudAvailable(env){
+ if(!cloudEnabled(env))return false;
+ if(env.SELF_OPS_ENABLED!=='true')return true;
+ try{return (await env.DB.prepare("SELECT enabled FROM self_controls WHERE name='cloud_ai'").first())?.enabled===1;}catch{return false;}
+}
 export async function completeCloud(env,messages,schema){
- if(!cloudEnabled(env))return null;
+ if(!await cloudAvailable(env))return null;
  const day=new Date().toISOString().slice(0,10);
  const slot=await env.DB.prepare('INSERT INTO ai_budget(day,requests) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1 WHERE requests<12 RETURNING requests').bind(day).first();
  if(!slot)throw Error('Daily cloud inference limit reached');

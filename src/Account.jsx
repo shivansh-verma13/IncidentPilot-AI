@@ -45,7 +45,7 @@ export function PrivateWorkspace({go}){
  async function action(path,extra={}){await perform(async()=>{const r=await call('workspace/'+path,{id:selected,...extra});if(path==='investigate'){setReview(r);setUseCloudAI(false);}else{await refresh();if(path==='propose')setProposal('');if(path==='verify')setVerification('')}})}
  async function logout(){await perform(async()=>{await call('account/logout',{});go('Sign in')})}
  if(!loaded||!user)return <Shell go={go}><main className="account-loading" role="status">{error||'Loading workspace…'}</main></Shell>;
- return <Shell go={go}><main className="private-workspace"><div className="private-heading"><div><h1>My workspace</h1><p>Private incident records for {user.username}</p></div><button className="outline-button" onClick={logout} disabled={busy}>Sign out</button></div>
+ return <Shell go={go}><main className="private-workspace"><div className="private-heading"><div><h1>My workspace</h1><p>Private incident records for {user.username}</p></div><div className="private-actions">{user.operator&&<button className="outline-button" onClick={()=>go('Service operations')}>Service operations</button>}<button className="outline-button" onClick={logout} disabled={busy}>Sign out</button></div></div>
  {error&&<p className="account-error" role="alert">{error}</p>}
  {signals&&<section className="review-block"><h2>IncidentPilot API monitoring</h2>
   <p>Last five minutes · {signals.recent.requests} sampled responses · {signals.recent.errors} server errors · {signals.signal}</p>

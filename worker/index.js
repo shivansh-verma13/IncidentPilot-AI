@@ -1,3 +1,4 @@
+import {selfOpsRequest} from './self-ops.js';
 import {accountRequest} from './accounts.js';
 import {showcase,reportStatus} from './showcase.js';
 import {ingestSentry,opsRequest} from './ops.js';
@@ -12,6 +13,7 @@ async function handle(request,env){
  const url=new URL(request.url);
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
  try{
+  if(url.pathname.startsWith('/api/self-ops/'))return await selfOpsRequest(request,env);
   if(url.pathname.startsWith('/api/account/')||url.pathname.startsWith('/api/workspace/'))return await accountRequest(request,env);
   if(url.pathname==='/api/integrations/github-status')return await reportStatus(request,env);
   if(url.pathname==='/api/monitor'&&request.method==='GET')return json(await readSignals(env.DB));

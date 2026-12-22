@@ -1,3 +1,4 @@
+import SelfOps from './SelfOps';
 import {AccountPage,PrivateWorkspace} from './Account';
 import Showcase from './Showcase';
 import Ops from './Ops';
@@ -7,7 +8,7 @@ import {Mark,Arrow,MapPanel,Replay,Walkthrough,services,serviceFacts,events,even
 import './production.css';
 import {api} from './api';
 
-const routes={'Sign in':'/sign-in','My workspace':'/workspace','Live status':'/live',Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
+const routes={'Service operations':'/self-ops','Sign in':'/sign-in','My workspace':'/workspace','Live status':'/live',Operations:'/ops',Overview:'/',Incidents:'/app/incidents',Incident:'/app/incident/IP-042',Workspace:'/app/services',Replay:'/app/replay', 'Fix lab':'/app/fixes'};
 const routeNames=Object.fromEntries(Object.entries(routes).map(([k,v])=>[v,k]));
 function current(){return routeNames[location.hash.slice(1)||'/']||'Overview'}
 function Brand(){return <span className="brand"><Mark/><b>IncidentPilot</b></span>}
@@ -121,6 +122,7 @@ function Production(){
  const props={go,motion,setMotion,reduced,selected,setSelected,step,setStep,phase,setPhase,pool,setPool,compared,setCompared};
  if(page==='Sign in')return <AccountPage go={go}/>;
  if(page==='My workspace')return <PrivateWorkspace go={go}/>;
+ if(page==='Service operations')return <SelfOps go={go}/>;
  if(page==='Operations')return <Ops/>;
  if(page==='Live status')return <Showcase/>;
  return page==='Overview'?<div className={motion?'motion-enabled':'motion-disabled'}><PublicPage {...props}/></div>:<Console page={page} {...props}/>;

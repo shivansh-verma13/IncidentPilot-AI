@@ -48,3 +48,11 @@ References
 - https://docs.sentry.io/api/events/list-an-issues-events/
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
 - https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/
+
+## IncidentPilot service operations
+
+The account shivansh_ip has owner-only Service operations access. It can propose, approve and apply a live Cloud AI configuration change, then propose a rollback. The control changes configuration in D1, not Worker code. Verification after five minutes uses sampled API errors and can be inconclusive. No action is applied automatically.
+
+The signed GitHub status feed creates a private owner incident when the pinned verification workflow reports a failure. Repeated reports for the same run are deduplicated.
+
+For a Worker code version rollback, an operator with Cloudflare Workers deployment access can list versions with npm run rollback:worker -- --list. Run npm run rollback:worker -- VERSION_ID in an interactive terminal to confirm a real rollback and provide a reason. The command checks Worker and D1 health afterward. This is a local operator command. Browser-triggered Worker version deployment requires a separately authorized deployment credential and executor.

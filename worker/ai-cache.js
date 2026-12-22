@@ -1,7 +1,7 @@
-import {cloudEnabled} from './cloud-ai.js';
+import {cloudAvailable} from './cloud-ai.js';
 import {investigate} from './agent.js';
 export async function cachedInvestigation(env,scenario){
- if(!cloudEnabled(env))return investigate(env,scenario);
+ if(!await cloudAvailable(env))return investigate(env,scenario);
  const now=Date.now(),db=env.DB,cacheKey=scenario.id+':v5';
  const row=await db.prepare('SELECT result FROM ai_investigation_cache WHERE incident=? AND expires>?').bind(cacheKey,now).first();
  if(row?.result)return JSON.parse(row.result);

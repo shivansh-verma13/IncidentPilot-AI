@@ -1,4 +1,5 @@
-import {cloudEnabled} from './cloud-ai.js';
+import {recordFailedWorkflow} from './github-incidents.js';
+import {cloudAvailable} from './cloud-ai.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 const repo='shivansh-verma13/IncidentPilot-AI';
 const issuer='https://token.actions.githubusercontent.com';
@@ -40,6 +41,7 @@ export async function reportStatus(request,env,keySet=keys){
   input=cleanSnapshot(JSON.parse(new TextDecoder().decode(bytes)),Date.now());
  }catch{return reply({error:'Invalid report'},400);}
  await env.DB.prepare("INSERT INTO showcase_cache(key,next_refresh,payload) VALUES('github',0,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload").bind(JSON.stringify(input)).run();
+ if(env.SELF_OPS_ENABLED==='true')await recordFailedWorkflow(env.DB,input);
  return reply({accepted:true});
 }
 export async function showcase(env){
@@ -48,5 +50,5 @@ export async function showcase(env){
   const row=await env.DB.prepare("SELECT payload FROM showcase_cache WHERE key='github'").first();
   if(row?.payload)cached=JSON.parse(row.payload);
  }catch{}
- return {repository:'https://github.com/'+repo,worker:{reachable:true,database},checkedAt:Date.now(),ai:{configured:cloudEnabled(env)},github:cached,refreshMinutes:60};
+ return {repository:'https://github.com/'+repo,worker:{reachable:true,database},checkedAt:Date.now(),ai:{configured:await cloudAvailable(env)},github:cached,refreshMinutes:60};
 }

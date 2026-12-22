@@ -30,3 +30,5 @@
 @media(prefers-reduced-motion:reduce){.account-shell *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 .account-shell .ai-consent{display:flex;align-items:flex-start;gap:10px;margin:18px 0;font-size:14px;line-height:1.5}
 .account-shell .ai-consent input{width:auto;margin-top:4px}
+.account-shell .private-detail form select{font:inherit;padding:10px;border:1px solid #a7adba;border-radius:8px;background:white;color:#17243c}
+.account-shell .private-workspace>.private-detail{margin-bottom:20px}

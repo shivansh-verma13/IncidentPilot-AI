@@ -13,7 +13,7 @@ const cookieHeader=(token,age)=>'__Host-ip_session='+token+'; Path=/; Secure; Ht
 const username=s=>typeof s==='string'?s.trim().toLowerCase():'';
 const validName=s=>/^[a-z0-9][a-z0-9_-]{2,31}$/.test(s);
 const field=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
-async function userFor(req,db){
+export async function userFor(req,db){
  const token=cookie(req,'__Host-ip_session');
  if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
  return db.prepare('SELECT u.id,u.username FROM account_sessions s JOIN account_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').bind(await hash(token),Date.now()).first();
@@ -46,7 +46,9 @@ export async function accountRequest(req,env){
   if(Number(req.headers.get('Content-Length')||0)>16384)return fail('Request too large',413);
  }
  if(path==='/api/account/session'&&req.method==='GET'){
-  const user=await userFor(req,db);return json({user:user?{username:user.username}:null});
+  const user=await userFor(req,db);
+  const operator=!!user&&env.SELF_OPS_ENABLED==='true'&&!!await db.prepare('SELECT user_id FROM self_operators WHERE user_id=?').bind(user.id).first();
+  return json({user:user?{username:user.username,operator}:null});
  }
  if(path==='/api/account/logout'&&req.method==='POST'){
   const token=cookie(req,'__Host-ip_session');
