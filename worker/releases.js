@@ -4,7 +4,7 @@ import {selfOperator} from './self-ops.js';
 const latest = 'SELECT active, revision FROM release_history ORDER BY revision DESC LIMIT 1';
 const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
 const fail = (error, status) => reply({error}, status);
-const reserved = ['/api/ops', '/api/self-ops', '/api/account', '/api/analytics', '/recovery', '/assets'];
+const reserved = ['/api/ops', '/api/self-ops', '/api/account', '/api/analytics', '/recovery'];
 
 async function status(db) {
   const {results: history} = await db.prepare(
@@ -66,6 +66,11 @@ export async function routeRelease(request, env, ctx, current) {
   if (reserved.some(path => pathname === path || pathname.startsWith(path + '/'))) return current();
   const selected = await env.DB.prepare(latest).first();
   if (selected?.active === 'current') return current();
-  if (selected?.active === 'baseline' && env.BASELINE?.fetch) return env.BASELINE.fetch(request);
+  if (selected?.active === 'baseline' && env.BASELINE?.fetch) {
+    const response = await env.BASELINE.fetch(request);
+    // Recovery's current bundle and previously open tabs may reference newer hashes.
+    if (pathname.startsWith('/assets/') && response.status === 404) return current();
+    return response;
+  }
   return fail('Selected release unavailable', 503);
 }

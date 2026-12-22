@@ -6,7 +6,15 @@ The public demo remains synthetic. The live deployment uses IncidentPilot owner 
 
 The primary Worker has a private BASELINE service binding to incidentpilot-baseline-8405fd8, built from commit 8405fd8 using npm ci and npm run build with the original D1 and AI bindings. Its Wrangler config uses that separate name, workers_dev false and preview_urls false. Keep that deployment frozen. For future releases, create a separately named known-good baseline and verify its compatibility before changing the binding. Retain compatibility with the shared D1 schema.
 
-GET /api/recovery-health checks the private homepage and Worker/D1 status without forwarding cookies. To switch production, enter a reason, select the alternate release and confirm. The server records the owner and revision atomically and rejects stale choices. New application requests follow the selected release. Reload open tabs. Sign-in, operations, analytics, recovery and the asset resolver remain on the controller. The resolver tries current assets first and falls back to baseline files by hash. Switch back at /recovery#/self-ops. This cannot recover a broken controller, service binding or D1 outage. No automatic rollback or schema reversal occurs.
+GET /api/recovery-health checks the private homepage and Worker/D1 status without forwarding cookies. To switch production, enter a reason, select the alternate release and confirm. The server records the owner and revision atomically and rejects stale choices. New application requests follow the selected release. Reload open tabs. Sign-in, operations, analytics, recovery and the asset resolver remain on the controller. The resolver tries the selected release first and uses the other release for missing hashed assets. Switch back at /recovery#/self-ops. This cannot recover a broken controller, service binding or D1 outage. No schema reversal occurs.
+
+### Automatic application rollback
+
+A Cloudflare cron runs every minute while the current release is selected. It independently requests the homepage, its JavaScript entry and /api/showcase on both releases. Three consecutive failed current checks with a healthy baseline trigger an immediate repeat of both probes. If confirmed, the controller atomically appends one system:health-check entry to release_history and routes new traffic to the baseline. No approval is needed. Healthy checks, an unhealthy backup or a skipped minute break the streak. Replayed minutes and obsolete revisions cannot switch traffic. A manual return to current starts a new observation period.
+
+This detects missing or unavailable application resources and failed Worker/database health checks. It cannot detect every browser bug or business logic error. A shared outage, unavailable scheduler, broken controller or exhausted quota can prevent recovery. There is no automatic switch back. Check release_probe_state for the last UTC minute (Unix minutes), revision, current_ok, baseline_ok and failures. The scheduled handler stops probing when baseline is active. The independent GitHub workflow continues checking the public service.
+
+Run node scripts/rollback-drill.js to exercise the release decision in isolation. Never inject failures into production.
 
 ## Application analytics
 

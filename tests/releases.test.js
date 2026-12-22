@@ -44,10 +44,10 @@ test('owner can switch the release atomically and retain the recovery controls',
   assert.equal(state.revision, 1);
   assert.equal(state.history[0].actor, 'owner');
   assert.equal(state.history[0].reason, change.reason);
-  for (const entry of ['/', '/api/incidents']) {
+  for (const entry of ['/', '/api/incidents', '/assets/app.js']) {
     assert.equal(await (await call(entry)).text(), 'baseline ' + origin + entry);
   }
-  for (const entry of ['/api/account/me','/api/self-ops/status','/api/ops/login','/api/analytics','/recovery','/assets/app.js']) {
+  for (const entry of ['/api/account/me','/api/self-ops/status','/api/ops/login','/api/analytics','/recovery']) {
     assert.equal(await (await call(entry)).text(), 'current');
   }
   assert.equal((await call(path, change)).status, 409);

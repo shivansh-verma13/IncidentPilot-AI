@@ -19,5 +19,6 @@
   "ai": { "binding": "AI" },
   "services": [{"binding":"BASELINE","service":"incidentpilot-baseline-8405fd8"}],
   "vars": { "OPS_OWNER_ACCESS":"true", "CLOUD_AI_ENABLED": "true", "CLOUD_AI_FREE_PLAN_CONFIRMED": "true", "CLOUD_OPS_AI_ENABLED": "false", "SELF_OPS_ENABLED": "true" },
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

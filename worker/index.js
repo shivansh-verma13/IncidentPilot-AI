@@ -98,7 +98,15 @@ async function currentApp(request,env,ctx){
 }
 import {routeRelease} from './releases.js';
 import {analytics,countResponse} from './analytics.js';
-export default {async fetch(request,env,ctx){
+import {checkRelease} from './auto-rollback.js';
+
+export default {
+ async scheduled(event,env,ctx){
+  if(Date.now()-event.scheduledTime>=60000)return;
+  const result=await checkRelease(env,request=>currentApp(request,env),event.scheduledTime);
+  console.log('Release check',result.outcome);
+ },
+ async fetch(request,env,ctx){
  const start=Date.now(),url=new URL(request.url),path=url.pathname;
  async function current(){
   if(path==='/api/analytics')return analytics(request,env);
