@@ -88,10 +88,31 @@ async function handle(request,env){
  }catch{return fail('Request could not be completed',400);}
 }
 
-export default {async fetch(request,env,ctx){
+async function currentApp(request,env,ctx){
  const path=new URL(request.url).pathname;
  let response;
  try{response=await handle(request,env);}catch{response=json({error:'Service unavailable'},503);}
  if(ctx&&shouldSample(path))ctx.waitUntil(recordSignal(env.DB,response.status).catch(()=>{}));
+ return response;
+
+}
+import {routeRelease} from './releases.js';
+import {analytics,countResponse} from './analytics.js';
+export default {async fetch(request,env,ctx){
+ const start=Date.now(),url=new URL(request.url),path=url.pathname;
+ async function current(){
+  if(path==='/api/analytics')return analytics(request,env);
+  if(path==='/recovery'){
+   url.pathname='/';
+   return env.ASSETS.fetch(new Request(url,request));
+  }
+  const response=await currentApp(request,env,ctx);
+  if(path.startsWith('/assets/')&&response.status===404&&env.BASELINE)return env.BASELINE.fetch(request);
+  return response;
+ }
+ let response;
+ try{response=await routeRelease(request,env,ctx,current);}
+ catch{response=fail('Service unavailable',503);}
+ ctx?.waitUntil(countResponse(env.DB,path,response.status,Math.max(0,Date.now()-start)).catch(()=>console.warn('Request counter unavailable')));
  return response;
 }};

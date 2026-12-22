@@ -1,8 +1,18 @@
 # Production operations setup
 
-The public demo remains synthetic. The private operations workspace is available at `/#/ops`. It is closed by default and requires Cloudflare Access identity verification and an explicit operator allowlist. No production services are connected by deploying this code alone.
+The public demo remains synthetic. The live deployment uses IncidentPilot owner sessions. Sign in at /#/sign-in, then open /recovery#/self-ops for traffic, release history and application recovery. The service requires a valid session and explicit self_operators membership. Ordinary accounts have no access. When OPS_OWNER_ACCESS is true and both Access settings are absent, /#/ops accepts the owner for viewing. External remediation stays restricted to separately authorized Access approvers.
 
-## Configure access
+## Production recovery
+
+The primary Worker has a private BASELINE service binding to incidentpilot-baseline-8405fd8, built from commit 8405fd8 using npm ci and npm run build with the original D1 and AI bindings. Its Wrangler config uses that separate name, workers_dev false and preview_urls false. Keep that deployment frozen. For future releases, create a separately named known-good baseline and verify its compatibility before changing the binding. Retain compatibility with the shared D1 schema.
+
+GET /api/recovery-health checks the private homepage and Worker/D1 status without forwarding cookies. To switch production, enter a reason, select the alternate release and confirm. The server records the owner and revision atomically and rejects stale choices. New application requests follow the selected release. Reload open tabs. Sign-in, operations, analytics, recovery and the asset resolver remain on the controller. The resolver tries current assets first and falls back to baseline files by hash. Switch back at /recovery#/self-ops. This cannot recover a broken controller, service binding or D1 outage. No automatic rollback or schema reversal occurs.
+
+## Application analytics
+
+The controller attempts one D1 counter write per response, including static traffic. It groups status, counts and handler duration by hour and broad request category, with opportunistic cleanup after 30 days. The owner sees 24 hourly buckets. No visitor identifiers or URLs are stored in counters. Provider-side failures, network time and failed writes are excluded. All requests consume Workers and shared D1 quotas. Exhaustion can interrupt both operations and analytics. The public monitor remains sampled. Scheduled Actions checks are independent and may run late.
+
+## Optional Cloudflare Access for external integrations
 
 1. Create a Cloudflare Access self-hosted application protecting the hostname path `/api/ops/*`. Include only your authorized operators. Do not protect `/api/integrations/sentry` with interactive login, because Sentry must deliver signed webhooks there.
 2. Set Worker variables `ACCESS_TEAM_DOMAIN` (for example `team.cloudflareaccess.com`), `ACCESS_AUD` (the application audience), `OPS_VIEWERS` and `OPS_APPROVERS` (comma-separated email addresses). Approvers also have view access. JWT signatures, issuer, audience and expiry are checked server-side. Configure Access on every hostname that serves this Worker.

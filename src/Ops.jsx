@@ -28,9 +28,9 @@ export default function Ops(){
  return <main className="ops-shell">
   <header><div><small>IncidentPilot / private operations</small><h1>Operations workspace</h1></div><a href="#/">Return to demo</a></header>
   <p>Authenticated production data appears only after an integration is configured.</p>
-  {!data&&<section><h2>Operations access</h2><p>Sign in through Cloudflare Access to view authorized incidents.</p><a href="/api/ops/login">Sign in to operations</a></section>}
+  {!data&&<section><h2>Operations access</h2><p>Authorized operators can sign in using their IncidentPilot owner account or Cloudflare Access.</p><p><a href="#/sign-in">IncidentPilot sign-in</a></p><a href="/api/ops/login">Cloudflare Access sign-in</a></section>}
   {message&&<p role="status">{message}</p>}
-  {data&&<div className="ops-grid"><section><h2>Incident queue</h2>{data.actor.approver&&data.syncEnabled&&<button disabled={busy} onClick={sync}>Sync Cloudflare Workers</button>}
+  {data&&<div className="ops-grid"><section><h2>Incident queue</h2>{data.syncEnabled&&<button disabled={busy} onClick={sync}>Sync Cloudflare Workers</button>}
    {!data.incidents.length&&<p>No authorized incidents received yet.</p>}
    {data.incidents.map(i=><button key={i.id} aria-pressed={selected===i.id} onClick={()=>select(i.id)}>{i.title}<small>Project {i.project_id} · {i.level} · {i.status}</small></button>)}
   </section><section><h2>{incident?.title||'Investigation'}</h2>

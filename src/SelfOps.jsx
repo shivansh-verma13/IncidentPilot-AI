@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import './account.css';
+import Recovery from './Recovery.jsx';
 async function request(path,body){
  const r=await fetch('/api/self-ops/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
@@ -19,7 +20,7 @@ export default function SelfOps({go}){
  return <div className="account-shell"><header className="account-header"><button className="brand-button" onClick={()=>go('Overview')}>IncidentPilot</button><button className="text-button" onClick={()=>go('My workspace')}>Back to workspace</button></header>
  <main className="private-workspace"><div className="private-heading"><div><h1>Service operations</h1><p>Owner-only controls for the live IncidentPilot AI configuration.</p></div><button className="outline-button" disabled={busy} onClick={()=>refresh().catch(e=>setError(e.message))}>Refresh</button></div>
  {error&&<p role="alert" className="account-error">{error}</p>}
- {data&&<><section className="private-detail"><h2>Current service configuration</h2><p>Cloud AI · <b>{data.control.enabled?'Enabled':'Paused'}</b> · Revision {data.control.revision}</p>
+ {data&&<><Recovery/><section className="private-detail"><h2>Current service configuration</h2><p>Cloud AI · <b>{data.control.enabled?'Enabled':'Paused'}</b> · Revision {data.control.revision}</p>
  <p>Pausing disables new cloud inference and cached AI suggestions. Rules remain available. Restoring enables inference within the existing daily limit.</p>
  <p>Last five minutes · {data.signals.recent.requests} sampled responses · {data.signals.recent.errors} server errors · {data.signals.signal}</p>
  <small>One in eight responses is sampled. Low traffic is inconclusive.</small>
@@ -33,6 +34,6 @@ export default function SelfOps({go}){
  {a.stage==='approved'&&<button className="blue-button" disabled={busy} onClick={()=>confirmAction('apply',a.id)}>Apply to live service</button>}
  {a.stage==='applied'&&<button className="outline-button" disabled={busy||Date.now()<a.applied+300000} onClick={()=>act('verify',{id:a.id})}>Verify measured signals</button>}
  {a.verification&&<p>Verification · {JSON.parse(a.verification).outcome}</p>}</article>)}</section></>}
- <p className="account-note">These controls change live AI configuration only. Worker code deployment and external services require separate authorization.</p>
+ <p className="account-note">Application release changes and AI configuration changes have separate histories.</p>
  </main></div>;
 }

@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS request_totals (
+  hour INTEGER NOT NULL, kind TEXT NOT NULL, status INTEGER NOT NULL,
+  hits INTEGER NOT NULL, elapsed INTEGER NOT NULL, slowest INTEGER NOT NULL,
+  PRIMARY KEY(hour,kind,status)
+) WITHOUT ROWID;

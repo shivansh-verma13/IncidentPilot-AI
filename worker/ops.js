@@ -1,6 +1,8 @@
 import {completeCloud,cloudEnabled} from './cloud-ai.js';
 import {completeLocal} from './agent.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
+import {userFor} from './accounts.js';
+import {selfOperator} from './self-ops.js';
 
 const encoder=new TextEncoder();
 const keySets=new Map();
@@ -17,6 +19,13 @@ const hex=bytes=>Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'
 
 export async function authenticate(request,env){
  const team=String(env.ACCESS_TEAM_DOMAIN||'');
+ if(!team&&!env.ACCESS_AUD&&env.OPS_OWNER_ACCESS==='true'){
+  const origin=env.APP_ORIGIN||'https://incidentpilot-ai.incidentpilot-ai.workers.dev';
+  if(new URL(request.url).origin!==origin)return null;
+  const user=await userFor(request,env.DB);
+  if(await selfOperator(env.DB,user))return {email:'owner:'+user.id,approver:false,owner:true};
+  return null;
+ }
  if(!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(team)||!env.ACCESS_AUD)return null;
  const token=request.headers.get('Cf-Access-Jwt-Assertion');
  if(!token)return null;
@@ -148,7 +157,7 @@ export async function opsRequest(request,env){
  if(request.method==='GET'&&path==='login')return Response.redirect(new URL('/#/ops',url).href,303);
  if(request.method==='GET'&&path==='incidents'){
   const rows=await env.DB.prepare('SELECT * FROM live_incidents ORDER BY received DESC LIMIT 100').all();
-  return response({actor:{approver:actor.approver},configured:!!env.SENTRY_READ_TOKEN||Object.keys(workerMapping(env)).length>0,syncEnabled:!!env.CF_ANALYTICS_TOKEN&&Object.keys(workerMapping(env)).length>0,dispatchEnabled:env.OPS_DISPATCH_ENABLED==='true'&&!!env.REMEDIATION_URL&&!!env.REMEDIATION_TOKEN,
+  return response({actor:{approver:actor.approver},configured:!!env.SENTRY_READ_TOKEN||Object.keys(workerMapping(env)).length>0,syncEnabled:(actor.approver||actor.owner===true)&&!!env.CF_ANALYTICS_TOKEN&&Object.keys(workerMapping(env)).length>0,dispatchEnabled:actor.approver&&env.OPS_DISPATCH_ENABLED==='true'&&!!env.REMEDIATION_URL&&!!env.REMEDIATION_TOKEN,
    incidents:rows.results.filter(i=>projectAllowed(env,i.project_id)).map(i=>({...i,actions:actions(env,i.project_id)}))});
  }
  if(request.method==='GET'&&path==='actions'){
@@ -162,7 +171,7 @@ export async function opsRequest(request,env){
  if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return error('Same-origin JSON required',403);
  let input;try{input=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}catch{return error('Invalid request',400);}
  if(path==='sync-workers'){
-  if(!actor.approver)return error('Approver access required',403);
+  if(!actor.approver&&!actor.owner)return error('Approver access required',403);
   const mapping=Object.entries(workerMapping(env)).filter(([id,name])=>/^\d{1,20}$/.test(id)&&typeof name==='string'&&/^[a-z0-9_-]{1,63}$/i.test(name));
   if(!mapping.length||mapping.length>10||!env.CF_ANALYTICS_TOKEN)return error('Worker monitoring not configured',503);
   const now=Date.now();
