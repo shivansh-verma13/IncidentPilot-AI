@@ -1,7 +1,7 @@
 name: Production health
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '2,12,22,32,42,52 * * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -15,8 +15,18 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
-          const get = path => fetch('https://incidentpilot-ai.incidentpilot-ai.workers.dev/api/' + path,
+          import {appendFileSync} from 'node:fs';
+          const report = line => appendFileSync(process.env.GITHUB_STEP_SUMMARY, line+'\n');
+          report('## IncidentPilot production measurements');
+          report('Endpoint | HTTP | Time to response headers (ms)');
+          report('---|---:|---:');
+          const get = async path => {
+            const start = performance.now();
+            const response = await fetch('https://incidentpilot-ai.incidentpilot-ai.workers.dev/api/' + path,
             {redirect:'manual',signal:AbortSignal.timeout(12000)});
+            report([path,response.status,Math.round(performance.now()-start)].join(' | '));
+            return response;
+          };
           const health = await get('showcase');
           assert.equal(health.status,200);
           const {worker} = await health.json();
@@ -30,9 +40,21 @@ jobs:
           console.log(challenge ? 'Access challenge received' : 'Anonymous login denied');
           const monitor = await get('monitor');
           assert.equal(monitor.status,200);
-          const {signal,checkedAt} = await monitor.json();
+          const {signal,checkedAt,previous,recent,sampleRate,windowMinutes} = await monitor.json();
           assert.ok(Number.isFinite(checkedAt) && Math.abs(Date.now()-checkedAt)<120000,'Stale telemetry');
           assert.ok(['within-threshold','insufficient','elevated'].includes(signal),'Unknown signal');
+          assert.equal(sampleRate,0.125);
+          assert.equal(windowMinutes,5);
+          report('\nSampled API traffic at '+new Date(checkedAt).toISOString()+' (1 in 8 eligible requests).');
+          report('\nFive-minute window | Samples | Server errors | Observed error rate');
+          report('---|---:|---:|---:');
+          for (const [label,{requests,errors}] of [['Previous',previous],['Latest (partial)',recent]]) {
+            assert.ok(Number.isSafeInteger(requests) && Number.isSafeInteger(errors) &&
+              requests >= errors && errors >= 0,'Invalid sample counts');
+            const rate = requests < 10 ? 'Inconclusive' : (100*errors/requests).toFixed(2)+'%';
+            report([label,requests,errors,rate].join(' | '));
+          }
+          report('\nLatest signal: '+signal+'. Scheduled snapshots may have gaps.');
           console.log('Sampled API signal:',signal);
           assert.notEqual(signal,'elevated','Elevated sampled API errors');
           JS
