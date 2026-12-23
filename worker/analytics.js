@@ -1,6 +1,7 @@
 import {userFor} from './accounts.js';
 import {selfOperator} from './self-ops.js';
 
+// Aggregate response counts by hour.
 export async function countResponse(db,path,status,elapsed,now=Date.now()){
  const kind=path.startsWith('/api/')?'API':path.startsWith('/assets/')?'Assets':'Pages';
  const hour=Math.floor(now/3600000)*3600000;

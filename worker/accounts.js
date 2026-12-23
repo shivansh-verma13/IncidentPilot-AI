@@ -15,7 +15,7 @@ const validName=s=>/^[a-z0-9][a-z0-9_-]{2,31}$/.test(s);
 const field=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
 export async function userFor(req,db){
  const token=cookie(req,'__Host-ip_session');
- if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
+ if(!token||!/^[A-Za-z0-9_-]{44}$/.test(token))return null;
  return db.prepare('SELECT u.id,u.username FROM account_sessions s JOIN account_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').bind(await hash(token),Date.now()).first();
 }
 async function rate(db,key,max,window){

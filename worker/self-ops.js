@@ -31,7 +31,7 @@ export async function selfOpsRequest(req,env){
    if(!c.last_action)return fail('No applied change to roll back.',409);
    const last=await db.prepare("SELECT * FROM self_actions WHERE id=? AND operator_id=? AND stage='applied'").bind(c.last_action,user.id).first();
    if(!last)return fail('Last change unavailable.',409);
-   target=last.prior;rollbackOf=last.id;
+   target=last.target;rollbackOf=last.id;
   }else return fail('Action not allowed.',403);
   if(target===c.enabled)return fail('The requested mode is already active.',409);
   const id=crypto.randomUUID(),baseline=await readSignals(db);
