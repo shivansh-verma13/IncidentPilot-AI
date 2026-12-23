@@ -1,7 +1,7 @@
 name: Generate and verify source fixes
 on:
   push:
-    branches: [main, repair-lab, synthesis-drill]
+    branches: [main, repair-lab, synthesis-drill, model-drill]
     paths: ['worker/**', 'api/**', 'src/**', 'server/**', 'scripts/**', 'tests/**', 'vite.config.js']
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - id: search
-        run: node scripts/synthesize.js
+        run: node scripts/synthesize.js || LD_LIBRARY_PATH="$RUNNER_TEMP/llama" node scripts/model-repair.js
       - id: check
         if: steps.search.outputs.fixed == 'true'
         run: |
