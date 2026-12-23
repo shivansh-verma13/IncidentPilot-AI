@@ -9,7 +9,7 @@ export async function recordSignal(db,status,now=Date.now()){
 export function summarizeSignals(rows,now=Date.now()){
  const end=Math.floor(now/60000)*60000+60000;
  const window=(start,stop)=>{
-  const selected=rows.filter(r=>start <= r.minute && stop <= r.minute);
+  const selected=rows.filter(r=>start <= r.minute && stop > r.minute);
   const requests=selected.reduce((n,r)=>n+r.requests,0),errors=selected.reduce((n,r)=>n+r.errors,0);
   return {requests,errors,errorRate:requests?errors/requests:null};
  };
