@@ -29,6 +29,7 @@ export function anomalies(values,baseline){
  return values.map((value,index)=>({index,value,anomalous:value>baseline*3}));
 }
 export function rollingAnomalies(values,initialBaseline,window=3){
+ if (!Number.isInteger(window) || window <= 0) throw new RangeError('Invalid window');
  const history=Array(window).fill(initialBaseline);
  return values.map((value,index)=>{
   const sorted=[...history].sort((a,b)=>a-b);
