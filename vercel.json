@@ -1,0 +1,1 @@
+{"buildCommand":"node scripts/lab-build.js","rewrites":[{"source":"/api/:path*","destination":"/api/index?__ip_path=:path*"}]}

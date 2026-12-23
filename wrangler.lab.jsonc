@@ -1,0 +1,1 @@
+{"name":"incidentpilot-lab-db","main":"server/bridge.js","compatibility_date":"2026-12-01","preview_urls":false,"d1_databases":[{"binding":"DB","database_name":"incidentpilot-recovery-lab","database_id":"54c562a3-b412-4c51-85d0-7ff2d08992de","migrations_dir":"migrations"}]}

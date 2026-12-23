@@ -1,0 +1,13 @@
+import {repairEntry} from './repair-entry.js';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const run=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit'});
+const html=readFileSync('index.html','utf8');
+const entry=html.match(/src="(\/src\/[a-zA-Z0-9_-]+\.(?:js|jsx|ts|tsx))"/)?.[1];
+if(entry && entry!=='/src/production.jsx' && existsSync('.'+entry))throw Error('Alternate entry detected');
+const status=repairEntry();
+if(status==='unsupported')throw Error('Unknown source change');
+console.log('Application entry:',status);
+run('--test','tests/*.test.js');
+run('node_modules/vite/bin/vite.js','build');
+writeFileSync('dist/release.json',JSON.stringify({revision:process.env.VERCEL_GIT_COMMIT_SHA,repair:status}));

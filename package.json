@@ -15,6 +15,7 @@
     "@fontsource/space-grotesk": "^5.2.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
+    "@vercel/oidc": "^6.0.7",
     "jose": "^6.3.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
