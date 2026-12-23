@@ -33,7 +33,7 @@ export function rollingAnomalies(values,initialBaseline,window=3){
  const history=Array(window).fill(initialBaseline);
  return values.map((value,index)=>{
   const sorted=[...history].sort((a,b)=>a-b);
-  const baseline=sorted[Math.floor(sorted.length/2)];
+  const baseline=0.5 * (sorted[Math.floor(sorted.length/2)] + sorted[Math.floor((sorted.length-1)/2)]);
   const threshold=Math.max(baseline*3,baseline+0.5);
   const anomalous=value>threshold;
   // Exclude flagged points so an outage does not immediately become normal.
