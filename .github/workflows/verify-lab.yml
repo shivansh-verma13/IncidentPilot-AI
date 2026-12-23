@@ -1,0 +1,33 @@
+name: Verify Vercel backend
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-vercel-lab
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'shivansh-verma13/IncidentPilot-AI' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check deployed revision and run the incident lifecycle
+        env:
+          LAB: https://incidentpilot-recovery-lab.vercel.app
+        run: |
+          for attempt in {1..40}; do
+            if curl -fsS "$LAB/release.json?run=$GITHUB_RUN_ID-$attempt" | jq -e --arg sha "$GITHUB_SHA" '.revision == $sha'; then
+              curl -fsS "$LAB/api/showcase" | jq -e '.worker.database and .worker.reachable'
+              test "$(curl -s -o /dev/null -w '%{http_code}' "$LAB/api/releases")" = 403
+              node scripts/smoke.js "$LAB"
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
