@@ -43,9 +43,12 @@ function safe(node,names){
 const winners=[];
 for(const target of targets){
  const {code,body,path,start,end,name,old}=target;
- const prompt='<|im_start|>system\nRepair JavaScript math. Output only one JavaScript expression, no explanation or code fences. Keep existing variables.<|im_end|>\n<|im_start|>user\n'+body+'\nFailing tests:\n'+evidence.slice(0,2200)+'\nReplace only the right hand side of const '+name+' = '+old+'; to satisfy these tests. Return the expression alone.<|im_end|>\n<|im_start|>assistant\nconst '+name+' = ';
+ const comments=evidence.split('\n').filter(line=>line.trim().startsWith('//')).join(' ');
+ for(const hint of ['Use a conditional expression for edge cases.','Prefer one formula that handles all input sizes.','Check zero-based array indexing and operator precedence.']){
+ const prompt='<|im_start|>system\nRepair JavaScript math. Output only one JavaScript expression, no explanation or code fences. Keep existing variables.<|im_end|>\n<|im_start|>user\n'+body+'\nFailing tests:\n'+evidence.slice(0,2200)+'\nReplace only the right hand side of const '+name+' = '+old+'; to satisfy these tests. Requirements: '+comments+' '+hint+' Use only variables from '+old+'. Return the expression alone.<|im_end|>\n<|im_start|>assistant\nconst '+name+' = ';
  const output=execFileSync(join(root,'llama','llama-cli'),['-m',join(root,'coder.gguf'),'-p',prompt,'--no-display-prompt','-no-cnv','--temp','0','-n','120','-t','2'],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:110000});
- const expr=output.trim().split(/[;\n]/)[0].trim();
+ const expr=output.trim().replace(/^const \w+\s*=\s*/,'').split(/[;\n]/)[0].trim();
+ console.log('Proposal',name,JSON.stringify(expr.slice(0,250)));
  if(!expr||expr.length>350||expr===old||!/^[\w\s.+*/%?!:<>=()[\]-]+$/.test(expr))continue;
  let ast;
  try{ast=parse('('+expr+')',{ecmaVersion:'latest'})}catch{continue}
@@ -53,8 +56,9 @@ for(const target of targets){
  const updated=code.slice(0,start)+expr+code.slice(end);
  try{
   writeFileSync(path,updated);
-  if(passes(failed)&&passes(tests))winners.push({path,updated,name,expr});
+  if(passes(failed)&&passes(tests)){winners.push({path,updated,name,expr});break}
  }finally{writeFileSync(path,code)}
+ }
 }
 if(winners.length!==1)throw Error('No unique model patch passed');
 const winner=winners[0];
