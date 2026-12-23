@@ -4,7 +4,7 @@ import {selfOperator} from './self-ops.js';
 const latest = 'SELECT active, revision, actor FROM release_history ORDER BY revision DESC LIMIT 1';
 const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
 const fail = (error, status) => reply({error}, status);
-const reserved = ['/api/ops', '/api/self-ops', '/api/account', '/api/analytics', '/api/repair-health', '/recovery-v2'];
+const reserved = ['/api/ops', '/api/self-ops', '/api/account', '/api/analytics', '/api/repair-health', '/recovery'];
 
 async function status(db) {
   const {results: history} = await db.prepare(
