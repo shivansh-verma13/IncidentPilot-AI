@@ -1,0 +1,51 @@
+name: Diagnose and repair calculations
+on:
+  push:
+    branches: [main, repair-lab]
+    paths: [worker/signals.js, worker/scenarios.js]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.repository == 'shivansh-verma13/IncidentPilot-AI' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      fixed: ${{ steps.search.outputs.fixed }}
+      patch: ${{ steps.check.outputs.patch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - id: search
+        run: node scripts/search-repair.js
+      - id: check
+        if: steps.search.outputs.fixed == 'true'
+        run: |
+          npm test
+          npm run build
+          node scripts/rollback-drill.js
+          git diff --check
+          echo "patch=$(git diff -- worker/signals.js worker/scenarios.js | base64 -w0)" >> "$GITHUB_OUTPUT"
+  commit:
+    needs: diagnose
+    if: needs.diagnose.outputs.fixed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit the tested patch to the originating branch
+        env:
+          PATCH: ${{ needs.diagnose.outputs.patch }}
+        run: |
+          echo "$PATCH" | base64 -d | git apply --index --include=worker/signals.js --include=worker/scenarios.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Repair calculation regression verified by test search"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
