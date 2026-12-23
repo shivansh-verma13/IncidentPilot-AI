@@ -1,8 +1,8 @@
-name: Diagnose and repair calculations
+name: Generate and verify source fixes
 on:
   push:
-    branches: [main, repair-lab]
-    paths: [worker/signals.js, worker/scenarios.js]
+    branches: [main, repair-lab, synthesis-drill]
+    paths: ['worker/**', 'api/**', 'src/**', 'server/**', 'scripts/**', 'tests/**', 'vite.config.js']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - id: search
-        run: node scripts/search-repair.js
+        run: node scripts/synthesize.js
       - id: check
         if: steps.search.outputs.fixed == 'true'
         run: |
@@ -31,7 +31,7 @@ jobs:
           npm run build
           node scripts/rollback-drill.js
           git diff --check
-          echo "patch=$(git diff -- worker/signals.js worker/scenarios.js | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "patch=$(git diff -- api server src worker scripts vite.config.js | base64 -w0)" >> "$GITHUB_OUTPUT"
   commit:
     needs: diagnose
     if: needs.diagnose.outputs.fixed == 'true'
@@ -44,8 +44,8 @@ jobs:
         env:
           PATCH: ${{ needs.diagnose.outputs.patch }}
         run: |
-          echo "$PATCH" | base64 -d | git apply --index --include=worker/signals.js --include=worker/scenarios.js
+          echo "$PATCH" | base64 -d | git apply --index --include='worker/*.js' --include='src/*.jsx' --include='src/*.js' --include='server/*.js' --include='api/*.js' --include='scripts/*.js' --include=vite.config.js
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Repair calculation regression verified by test search"
+          git commit -m "Apply unique generated source fix verified by regression tests"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
