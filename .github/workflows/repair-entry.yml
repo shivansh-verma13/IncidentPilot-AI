@@ -1,0 +1,103 @@
+name: Repair application entry
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  workflow_dispatch:
+  schedule:
+    - cron: '31 4 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: repair-application-entry
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'shivansh-verma13/IncidentPilot-AI' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      publish: ${{ steps.repair.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            sed -i 's|/src/production.jsx|/src/does-not-exist.jsx|' index.html
+            grep -q '/src/does-not-exist.jsx' index.html
+          fi
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html','utf8');
+          const entry = html.match(/src="(\/src\/[a-zA-Z0-9_-]+\.(?:js|jsx|ts|tsx))"/)?.[1];
+          if (entry && entry !== '/src/production.jsx' && fs.existsSync('.'+entry)) {
+            throw Error('An alternate entry exists. Leaving the source unchanged.');
+          }
+          JS
+          fi
+          result=$(node scripts/repair-entry.js)
+          echo "Source diagnosis $result"
+          case "$result" in
+            clean) exit 0 ;;
+            repaired) ;;
+            *) echo 'Unrecognized source. No automatic change.'; exit 1 ;;
+          esac
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git diff --exit-code -- index.html
+          else
+            test "$(git diff --name-only HEAD^ HEAD)" = index.html
+            git diff --exit-code HEAD^ -- index.html
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+          echo 'test=true' >> "$GITHUB_OUTPUT"
+      - if: steps.repair.outputs.test == 'true'
+        run: |
+          npm ci
+          npm test
+          npm run build
+          node scripts/rollback-drill.js
+          npx wrangler deploy --dry-run
+          sha256sum index.html dist/index.html
+  publish:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Restore only the tested entry at the unchanged revision
+        run: |
+          git restore --source=HEAD^ -- index.html
+          git diff --exit-code HEAD^ --
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Restore verified application entry' -- index.html
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+      - name: Deploy only with dedicated Cloudflare authorization
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.INCIDENTPILOT_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.INCIDENTPILOT_ACCOUNT_ID }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Source restored. Cloud deployment authorization is unavailable.'
+            exit 1
+          fi
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          node node_modules/wrangler/bin/wrangler.js deploy
